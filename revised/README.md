@@ -2,6 +2,9 @@
 
 This directory is a new, reproducible implementation. It does not modify or depend on the existing notebooks.
 
+For complete Windows setup, build, launch, evaluation, and troubleshooting
+instructions, see [howtosetup.md](howtosetup.md).
+
 ## Setup
 
 ```powershell
