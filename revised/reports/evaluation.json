@@ -1,0 +1,665 @@
+{
+  "data": {
+    "raw_rows": 6810,
+    "raw_columns": 12,
+    "processed_rows": 6548,
+    "removed_rows": 262,
+    "raw_missing_values": {
+      "isbn13": 0,
+      "isbn10": 0,
+      "title": 0,
+      "subtitle": 4429,
+      "authors": 72,
+      "categories": 99,
+      "thumbnail": 329,
+      "description": 262,
+      "published_year": 6,
+      "average_rating": 43,
+      "num_pages": 43,
+      "ratings_count": 43
+    },
+    "raw_duplicate_isbn13": 0,
+    "processed_duplicate_isbn13": 0,
+    "processed_empty_titles": 0,
+    "processed_empty_descriptions": 0,
+    "cluster_category_counts": {
+      "Romance, Drama & Life Fiction": 3154,
+      "Non-Fiction & Academic / Guides": 1804,
+      "Mystery, Thriller & Young Adult": 828,
+      "Classics, Short Stories & Historical": 762
+    },
+    "legacy_k4_category_counts": {
+      "Non-Fiction & Academic / Guides": 2437,
+      "Mystery, Thriller & Young Adult": 2071,
+      "Classics, Short Stories & Historical": 1389,
+      "Romance, Drama & Life Fiction": 480,
+      "Unassigned": 171
+    },
+    "sentiment_polarity_counts": {
+      "Positive": 4145,
+      "Negative": 2403
+    },
+    "sentiment_lexicon_polarity_counts": {
+      "Positive": 3479,
+      "Negative": 2254,
+      "Neutral": 815
+    },
+    "cluster_category_labeled_rows": 6548,
+    "cluster_category_unassigned_rows": 0
+  },
+  "retrieval": {
+    "sample_size": 571,
+    "definition": "Proxy relevance: books whose categories start with the sampled query's category.",
+    "precision@5": 0.2914185639229422,
+    "recall@10": 0.009139262679873458,
+    "ndcg@10": 0.273283346226237,
+    "precision@10": 0.2586690017513135
+  },
+  "clustering": {
+    "lsa_shape": [
+      6548,
+      100
+    ],
+    "explained_variance_ratio": 0.09359111805814356,
+    "models": [
+      {
+        "k": 3,
+        "silhouette_cosine": 0.040365521320429316,
+        "davies_bouldin": 5.977191345415449,
+        "calinski_harabasz": 49.32298222882617
+      },
+      {
+        "k": 4,
+        "silhouette_cosine": 0.035552515460855194,
+        "davies_bouldin": 5.8922854661572845,
+        "calinski_harabasz": 45.424009528668705
+      },
+      {
+        "k": 5,
+        "silhouette_cosine": 0.03939476044297789,
+        "davies_bouldin": 5.792987803204279,
+        "calinski_harabasz": 43.64557063254475
+      },
+      {
+        "k": 6,
+        "silhouette_cosine": 0.04487724966363498,
+        "davies_bouldin": 5.335847181804522,
+        "calinski_harabasz": 41.79111718674925
+      },
+      {
+        "k": 8,
+        "silhouette_cosine": 0.049902773455351775,
+        "davies_bouldin": 4.788195004093499,
+        "calinski_harabasz": 39.36174187281868
+      }
+    ],
+    "elbow": [
+      {
+        "k": 3,
+        "inertia": 5888.304837205479
+      },
+      {
+        "k": 4,
+        "inertia": 5817.791412922463
+      },
+      {
+        "k": 5,
+        "inertia": 5748.475117060729
+      },
+      {
+        "k": 6,
+        "inertia": 5682.268030058645
+      },
+      {
+        "k": 8,
+        "inertia": 5569.02080376662
+      }
+    ],
+    "k8_cluster_analysis": [
+      {
+        "cluster_id": 0,
+        "size": 2458,
+        "top_terms": [
+          "young",
+          "story",
+          "world",
+          "novel",
+          "love",
+          "family",
+          "man",
+          "time",
+          "original",
+          "york",
+          "lives",
+          "adventures"
+        ],
+        "representative_books": [
+          {
+            "title": "An Autobiography",
+            "authors": "Agatha Christie",
+            "description": "Donation."
+          },
+          {
+            "title": "ゲンジモノガタリ",
+            "authors": "紫式部",
+            "description": "源氏物語54帖、「宮田切り絵」の真骨頂。"
+          },
+          {
+            "title": "Red Dragon",
+            "authors": "Thomas Harris",
+            "description": "Kriminalromaner."
+          },
+          {
+            "title": "The Collected Poems of Robert Penn Warren",
+            "authors": "Robert Penn Warren;John Burt",
+            "description": "?"
+          },
+          {
+            "title": "The Poetry and Short Stories of Dorothy Parker",
+            "authors": "Dorothy Parker",
+            "description": "Ketubot Part I"
+          }
+        ],
+        "legacy_k4_group_counts": {
+          "Non-Fiction & Academic / Guides": 1453,
+          "Mystery, Thriller & Young Adult": 833,
+          "Unassigned": 90,
+          "Classics, Short Stories & Historical": 61,
+          "Romance, Drama & Life Fiction": 21
+        },
+        "legacy_k4_majority_reference_only": "Non-Fiction & Academic / Guides",
+        "four_group": "Romance, Drama & Life Fiction",
+        "group_rationale": "Broad young/family/romance story vocabulary; low confidence.",
+        "mapping_status": "approved_and_applied"
+      },
+      {
+        "cluster_id": 1,
+        "size": 631,
+        "top_terms": [
+          "guide",
+          "information",
+          "provides",
+          "text",
+          "offers",
+          "features",
+          "use",
+          "recipes",
+          "advice",
+          "updated",
+          "practical",
+          "explains"
+        ],
+        "representative_books": [
+          {
+            "title": "Color Drawing",
+            "authors": "Michael E. Doyle",
+            "description": "Stunningly updated, totally redesigned, practical, and ready to use This new edition of Michael Doyle's classic Color Drawing is the ultimate up-to-date resource for professionals and students who need to develop and com"
+          },
+          {
+            "title": "Avid Editing",
+            "authors": "Sam Kauffmann",
+            "description": "This text is for beginning to intermediate users of Avid Xpress, Xpress DV, or Media Composer. These digital editing systems offer a tremendous number of tools that open up myriad creative possibilities for the film and "
+          },
+          {
+            "title": "The Avalanche Handbook",
+            "authors": "David McClung;Peter A. Schaerer",
+            "description": "Technical yet accessible, The Avalanche Handbook, 3rd Edition, covers the formation, character, effects, and control of avalanches; rescue techniques; and research on understanding and surviving avalanches. Illustrated w"
+          },
+          {
+            "title": "PHP and MySQL For Dummies",
+            "authors": "Janet Valade",
+            "description": "Shows Web developers how to use two popular open source technologies, the PHP scripting language and MySQL database, to build Web database applications This updated edition covers changes in PHP 5 and the latest version "
+          },
+          {
+            "title": "Astronomy",
+            "authors": "Dinah L. Moché",
+            "description": "\"A lively, up-to-date account of the basic principles of astronomy and exciting current field of research.\"-Science Digest For a quarter of a century, Astronomy: A Self-Teaching Guide has been making students and amateur"
+          }
+        ],
+        "legacy_k4_group_counts": {
+          "Classics, Short Stories & Historical": 571,
+          "Unassigned": 26,
+          "Mystery, Thriller & Young Adult": 22,
+          "Non-Fiction & Academic / Guides": 9,
+          "Romance, Drama & Life Fiction": 3
+        },
+        "legacy_k4_majority_reference_only": "Classics, Short Stories & Historical",
+        "four_group": "Non-Fiction & Academic / Guides",
+        "group_rationale": "Guide, information, recipes, advice, and practical instructional vocabulary.",
+        "mapping_status": "approved_and_applied"
+      },
+      {
+        "cluster_id": 2,
+        "size": 601,
+        "top_terms": [
+          "murder",
+          "killer",
+          "detective",
+          "case",
+          "finds",
+          "man",
+          "death",
+          "mystery",
+          "woman",
+          "secret",
+          "police",
+          "agent"
+        ],
+        "representative_books": [
+          {
+            "title": "The Sinner",
+            "authors": "Tess Gerritsen",
+            "description": "Within the walls of a cloistered convent, a scene of unspeakable carnage is discovered. On the snow lie two nuns, one dead, one critically injured - victims of a seemingly motiveless, brutally savage attack. Medical exam"
+          },
+          {
+            "title": "The Apprentice",
+            "authors": "Tess Gerritsen",
+            "description": "The Surgeon has been locked up for a year but his chilling legacy still haunts the city, and especially Boston homicide detective Jane Rizzoli. But now a new killer is at work and Rizzoli senses something horrifyingly fa"
+          },
+          {
+            "title": "The Scorpio Illusion",
+            "authors": "Robert Ludlum",
+            "description": "Tyrell Hawthorne was a naval intelligence officer until his wife was murdered. Now Hawthorne has been called out of retirement for one last assignment. For he is the only man who can track down the world's most dangerous"
+          },
+          {
+            "title": "The Listerdale Mystery",
+            "authors": "Agatha Christie",
+            "description": "A selection of mysteries, some light-hearted, some romantic, some very deadly... Twelve tantalizing cases... the curious disappearance of Lord Listerdale; a newlywed's fear of her ex-fiance; a strange encounter on a trai"
+          },
+          {
+            "title": "3rd Degree",
+            "authors": "James Patterson;Andrew Gross",
+            "description": "In James Patterson's shockingly suspenseful #1 New York Times bestseller, one member of the Women's Murder Club is hiding a secret so dangerous that it could destroy them all. One of James Patterson's best loved heroines"
+          }
+        ],
+        "legacy_k4_group_counts": {
+          "Non-Fiction & Academic / Guides": 566,
+          "Mystery, Thriller & Young Adult": 26,
+          "Classics, Short Stories & Historical": 6,
+          "Romance, Drama & Life Fiction": 2,
+          "Unassigned": 1
+        },
+        "legacy_k4_majority_reference_only": "Non-Fiction & Academic / Guides",
+        "four_group": "Mystery, Thriller & Young Adult",
+        "group_rationale": "Murder, killer, detective, case, and police vocabulary.",
+        "mapping_status": "approved_and_applied"
+      },
+      {
+        "cluster_id": 3,
+        "size": 696,
+        "top_terms": [
+          "life",
+          "family",
+          "man",
+          "world",
+          "love",
+          "story",
+          "years",
+          "woman",
+          "career",
+          "novel",
+          "time",
+          "personal"
+        ],
+        "representative_books": [
+          {
+            "title": "The Magician's Assistant",
+            "authors": "Ann Patchett",
+            "description": "The national bestseller--now in paperback. When the magician Parsifal dies, his assistant, Sabine, who was also for only the last few months of his life married to Parsifal, must sort out the emotional baggage she inheri"
+          },
+          {
+            "title": "Patrick",
+            "authors": "Tomie DePaola",
+            "description": "Relates the life and legends of Patrick, the patron saint of Ireland."
+          },
+          {
+            "title": "Species of Spaces and Other Pieces",
+            "authors": "Georges Perec",
+            "description": "This selection of non-fictional work from the author of Life, a User's Manual, demonstrates Georges Perec's characteristic lightness of touch, wry humour and accessibility."
+          },
+          {
+            "title": "Maggie, a Girl of the Streets, and Other Tales of New York",
+            "authors": "Stephen Crane",
+            "description": "Portrays the brutal effects of the poverty and loneliness of slum life."
+          },
+          {
+            "title": "A Pirate Looks at Fifty",
+            "authors": "Jimmy Buffett",
+            "description": "In honor of his fiftieth birthday, the popular singer-songwriter and author shares reminiscences about his life, tracing his odyssey from reporter to musical success."
+          }
+        ],
+        "legacy_k4_group_counts": {
+          "Mystery, Thriller & Young Adult": 491,
+          "Non-Fiction & Academic / Guides": 135,
+          "Classics, Short Stories & Historical": 49,
+          "Romance, Drama & Life Fiction": 17,
+          "Unassigned": 4
+        },
+        "legacy_k4_majority_reference_only": "Mystery, Thriller & Young Adult",
+        "four_group": "Romance, Drama & Life Fiction",
+        "group_rationale": "Life, family, love, career, and personal-story vocabulary.",
+        "mapping_status": "approved_and_applied"
+      },
+      {
+        "cluster_id": 4,
+        "size": 315,
+        "top_terms": [
+          "war",
+          "world war",
+          "world",
+          "war ii",
+          "ii",
+          "civil",
+          "civil war",
+          "history",
+          "american",
+          "life",
+          "men",
+          "years"
+        ],
+        "representative_books": [
+          {
+            "title": "Red Phoenix",
+            "authors": "Larry Bond",
+            "description": "Violent riots formented by foreign agents are breaking out in South Korea. Seizing the opportunity, North Korea launches a lightning invasion, with heavy Soviet support, whose aim is to unite North and South under Commun"
+          },
+          {
+            "title": "All Quiet on the Western Front",
+            "authors": "Erich Maria Remarque",
+            "description": "All Quiet on the Western Front is probably the most famous anti-war novel ever written. The story is told by a young 'unknown soldier' in the trenches of Flanders during the First World War. Through his eyes we see all t"
+          },
+          {
+            "title": "The Kestrel",
+            "authors": "Lloyd Alexander",
+            "description": "With war in Westmark and the assumption of the throne by Mickle, all Theo's talents are needed, as well as those of his former companions."
+          },
+          {
+            "title": "The Roses of No Man's Land",
+            "authors": "Lyn MacDonald",
+            "description": "First published M. Joseph, 1980. Account of the casualties and medical services of the First World War."
+          },
+          {
+            "title": "A Short History of World War II",
+            "authors": "James L. Stokesbury",
+            "description": "Despite the numerous books on World War II, until now there has been no one-volume survey that was both objective and comprehensive. Previous volumes have usually been written from an exclusively British or American poin"
+          }
+        ],
+        "legacy_k4_group_counts": {
+          "Mystery, Thriller & Young Adult": 256,
+          "Non-Fiction & Academic / Guides": 48,
+          "Classics, Short Stories & Historical": 7,
+          "Romance, Drama & Life Fiction": 3,
+          "Unassigned": 1
+        },
+        "legacy_k4_majority_reference_only": "Mystery, Thriller & Young Adult",
+        "four_group": "Classics, Short Stories & Historical",
+        "group_rationale": "War and history vocabulary; representatives include historical war titles.",
+        "mapping_status": "approved_and_applied"
+      },
+      {
+        "cluster_id": 5,
+        "size": 227,
+        "top_terms": [
+          "year",
+          "old",
+          "year old",
+          "life",
+          "sister",
+          "father",
+          "school",
+          "thirteen year",
+          "sixteen year",
+          "years",
+          "girl",
+          "thirteen"
+        ],
+        "representative_books": [
+          {
+            "title": "Awakening",
+            "authors": "Robin Wasserman",
+            "description": "Thirteen-year-old J.D. struggles to understand who she is, where she came from, and why she has nightmares."
+          },
+          {
+            "title": "The Orange Trees of Versailles",
+            "authors": "Annie Pietri",
+            "description": "In the 1670s, fourteen-year-old Marion, who has a talent for making perfumes, gets the chance to serve Louis XIV's mistress at the palace of Versailles, where she gets caught up in palace intrigue."
+          },
+          {
+            "title": "The Secret School",
+            "authors": "Avi",
+            "description": "In 1925, fourteen-year-old Ida Bidson secretly takes over as the teacher when the one-room schoolhouse in her remote Colorado area closes unexpectedly. Reprint."
+          },
+          {
+            "title": "Blind Flight",
+            "authors": "Hilary Milton",
+            "description": "Flying with her uncle in his small plane, 13-year-old Debbie who has been blind for about a year must suddenly take control of the plane when her uncle loses consciousness."
+          },
+          {
+            "title": "Matthew Flinders' Cat",
+            "authors": "Bryce Courtenay",
+            "description": "Billy O'Shannessy, once a prominent barrister, is now on the street where he sleeps on a bench outside the State Library. Above him on the window sill rests a bronze statue of Matthew Flinders' cat, Trim. Ryan is a ten-y"
+          }
+        ],
+        "legacy_k4_group_counts": {
+          "Non-Fiction & Academic / Guides": 212,
+          "Mystery, Thriller & Young Adult": 10,
+          "Classics, Short Stories & Historical": 3,
+          "Romance, Drama & Life Fiction": 1,
+          "Unassigned": 1
+        },
+        "legacy_k4_majority_reference_only": "Non-Fiction & Academic / Guides",
+        "four_group": "Mystery, Thriller & Young Adult",
+        "group_rationale": "School-age and young-character vocabulary; likely young-adult books.",
+        "mapping_status": "approved_and_applied"
+      },
+      {
+        "cluster_id": 6,
+        "size": 1173,
+        "top_terms": [
+          "history",
+          "century",
+          "philosophy",
+          "world",
+          "modern",
+          "human",
+          "political",
+          "introduction",
+          "translation",
+          "examines",
+          "english",
+          "social"
+        ],
+        "representative_books": [
+          {
+            "title": "Exclusion and Embrace",
+            "authors": "Miroslav Volf",
+            "description": "Life at the end of the twentieth century presents us with a disturbing reality. Otherness, the simple fact of being different in some way, has come to be defined as in and of itself evil. Miroslav Volf contends that if t"
+          },
+          {
+            "title": "Kristin Lavransdatter, II: The Wife",
+            "authors": "Sigrid Undset",
+            "description": "“[Sigrid Undset] should be the next Elena Ferrante.” —Slate Kristin Lavransdatter interweaves political, social, and religious history with the daily aspects of family life to create a colorful, richly detailed tapestry "
+          },
+          {
+            "title": "Writings, 1878-1899",
+            "authors": "William James",
+            "description": "William James, a member of America's most illustrious intellectual family, is widely acclaimed as the country's foremost philosopher, the first of its psychologists, and a champion of religious pluralism. As the apostle "
+          },
+          {
+            "title": "New Worlds, Ancient Texts",
+            "authors": "Anthony Grafton;Nancy G. Siraisi;April Shelford",
+            "description": "On encountering what he called \"the Indies\", the Jesuit Jose de Acosta wrote, \"Having read what poets and philosophers write of the Torrid Zone, I persuaded myself that when I came to the Equator, I would not be able to "
+          },
+          {
+            "title": "The Gramsci Reader",
+            "authors": "Antonio Gramsci",
+            "description": "with a new introduction by ERIC J. HOBSBAWM \"Very usefully pulls the key passages from Gramsci's writings into one volume, which allows English-language readers an overall view of his work. Particularly valuable are the "
+          }
+        ],
+        "legacy_k4_group_counts": {
+          "Classics, Short Stories & Historical": 688,
+          "Mystery, Thriller & Young Adult": 431,
+          "Unassigned": 33,
+          "Non-Fiction & Academic / Guides": 13,
+          "Romance, Drama & Life Fiction": 8
+        },
+        "legacy_k4_majority_reference_only": "Classics, Short Stories & Historical",
+        "four_group": "Non-Fiction & Academic / Guides",
+        "group_rationale": "History, philosophy, political, social, and introduction vocabulary.",
+        "mapping_status": "approved_and_applied"
+      },
+      {
+        "cluster_id": 7,
+        "size": 447,
+        "top_terms": [
+          "collection",
+          "stories",
+          "short",
+          "short stories",
+          "essays",
+          "tales",
+          "fiction",
+          "collection short",
+          "collection stories",
+          "poems",
+          "original",
+          "story"
+        ],
+        "representative_books": [
+          {
+            "title": "The Stories of John Cheever",
+            "authors": "John Cheever",
+            "description": "A collection of sixty-one of Cheever's short stories, including four that have never been published in book form."
+          },
+          {
+            "title": "In the Land of the Lawn Weenies",
+            "authors": "David Lubar",
+            "description": "A collection of humorous stories involves some monstrous students, a levitation trick gone wrong, and a boring neighborhood."
+          },
+          {
+            "title": "Chuck Klosterman IV",
+            "authors": "Chuck Klosterman",
+            "description": "A collection by the pop culture commentator includes some of his most noteworthy profiles and trend stories, a selection of favorite opinion pieces, and a semi-autobiographical short story, in a volume complemented by tw"
+          },
+          {
+            "title": "Will You Please be Quiet, Please",
+            "authors": "Raymond Carver",
+            "description": "With this, his first collection, Carver breathed new life into the short story. In the pared-down style that has since become his hallmark, Carver showed how humour and tragedy dwell in the hearts of ordinary people, and"
+          },
+          {
+            "title": "The World and Other Places",
+            "authors": "Jeanette Winterson",
+            "description": "Presents a collection of seventeen stories spanning the author's career."
+          }
+        ],
+        "legacy_k4_group_counts": {
+          "Romance, Drama & Life Fiction": 425,
+          "Unassigned": 15,
+          "Classics, Short Stories & Historical": 4,
+          "Mystery, Thriller & Young Adult": 2,
+          "Non-Fiction & Academic / Guides": 1
+        },
+        "legacy_k4_majority_reference_only": "Romance, Drama & Life Fiction",
+        "four_group": "Classics, Short Stories & Historical",
+        "group_rationale": "Short stories, essays, tales, poems, and literary-collection vocabulary.",
+        "mapping_status": "approved_and_applied"
+      }
+    ]
+  },
+  "sentiment": {
+    "method": "NLTK VADER lexicon scores appended to description TF-IDF, L2-normalized, then clustered by spherical K-Means K=2; cluster names are oriented by mean VADER compound score.",
+    "ground_truth_available": false,
+    "accuracy_metrics_reported": false,
+    "lexicon_feature_weight": 1.0,
+    "vader_neutral_threshold": 0.05,
+    "evaluation_sample_size": 3000,
+    "silhouette_cosine": 0.32628881883837496,
+    "cluster_polarity_gap": 1.1258198751460151,
+    "lexicon_agreement_on_non_neutral": 1.0,
+    "non_neutral_lexicon_coverage": 0.8755345143555284,
+    "lexicon_polarity_counts": {
+      "Positive": 3479,
+      "Negative": 2254,
+      "Neutral": 815
+    },
+    "clusters": [
+      {
+        "cluster_id": 0,
+        "polarity": "Positive",
+        "books": 4145,
+        "mean_compound": 0.5499054764776838,
+        "median_compound": 0.6124,
+        "positive_lexicon_share": 0.8393244873341376,
+        "negative_lexicon_share": 0.0,
+        "neutral_lexicon_share": 0.1606755126658625
+      },
+      {
+        "cluster_id": 1,
+        "polarity": "Negative",
+        "books": 2403,
+        "mean_compound": -0.5759143986683313,
+        "median_compound": -0.6318,
+        "positive_lexicon_share": 0.0,
+        "negative_lexicon_share": 0.9379941739492301,
+        "neutral_lexicon_share": 0.062005826050769874
+      }
+    ],
+    "extreme_examples": {
+      "Positive": [
+        {
+          "title": "Medieval Philosophy : A New History of Western Philosophy, Volume 2",
+          "compound": 0.999,
+          "description": "Sir Anthony Kenny continues his magisterial new history of Western philosophy with a fascinating guide through more than a millennium of thought from 400 AD onwards, charting the story of philosophy from the founders of "
+        },
+        {
+          "title": "Turtles and Tortoises For Dummies",
+          "compound": 0.9985,
+          "description": "Coexisting with a turtle or tortoise may not be a warm and fuzzy experience, but it definitely has its rewards. And with more than 250 species to choose from, you’re bound to find one that’s right for you. Looks-wise, th"
+        },
+        {
+          "title": "John Adams",
+          "compound": 0.9983,
+          "description": "In this powerful, epic biography, David McCullough unfolds the adventurous life-journey of John Adams, the brilliant, fiercely independent, often irascible, always honest Yankee patriot -- \"the colossus of independence,\""
+        },
+        {
+          "title": "Ballet For Dummies",
+          "compound": 0.998,
+          "description": "Whether you want to participate in ballet or just watch it, the ballet experience can excite and inspire you. Ballet is among the most beautiful forms of expression ever devised: an exquisite mix of sight and sound, stun"
+        },
+        {
+          "title": "Love Poems",
+          "compound": 0.9978,
+          "description": "In a career that has spanned more than a quarter century, Nikki Giovanni has earned the reputation as one of America's most celebrated and contoversial writers.Now, she presents a stunning collection of love poems that i"
+        }
+      ],
+      "Negative": [
+        {
+          "title": "The Scarpetta Collection Volume II",
+          "compound": -0.9969,
+          "description": "International publishing sensation Patricia Cornwell's legion of readers will welcome this omnibus edition of her third and fourth megabestselling Kay Scarpetta novels, All That Remains and Cruel & Unusual. These two nov"
+        },
+        {
+          "title": "The Surgeon",
+          "compound": -0.996,
+          "description": "Today they will find her body. I know how it will happen. I can picture, quite vividly, the sequence of events that will lead to the discoverya In Boston, there's a killer on the loose. A killer who targets lone women, w"
+        },
+        {
+          "title": "Ride of the Second Horseman",
+          "compound": -0.9952,
+          "description": "\"Accurst be he that first invented war,\" wrote Christopher Marlowe--a declaration that most of us would take as a literary, not literal, construction. But in this sweeping overview of the rise of civilization, Robert O'C"
+        },
+        {
+          "title": "A Savage War of Peace",
+          "compound": -0.9947,
+          "description": "Although war was never formally declared, the Algerian War lasted from 1954 to 1962. It caused six French governments to fall, led to the collapse of the Fourth Republic, brought De Gaulle back to power, and came close t"
+        },
+        {
+          "title": "1st to Die",
+          "compound": -0.9946,
+          "description": "Four crime-solving friends face off against a killer in San Francisco in the Women's Murder Club novel that started James Patterson's thrilling series. Each one holds a piece of the puzzle: Lindsay Boxer is a homicide in"
+        }
+      ]
+    },
+    "interpretation": "These are unsupervised, lexicon-oriented polarity pseudo-labels. Silhouette and lexicon agreement are diagnostics, not accuracy against independently labeled ground truth."
+  }
+}

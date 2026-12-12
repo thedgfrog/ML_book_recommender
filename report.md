@@ -1,5 +1,9 @@
 # AI Engineering Project Report
 
+> A separate revised implementation and detailed design report are available in
+> [`revised/`](revised/). The revised project is a new source tree and does not
+> replace or modify the legacy notebooks, raw data, or generated artifacts.
+
 ## 1. Executive Summary
 
 This workspace contains a book recommendation and discovery project built around

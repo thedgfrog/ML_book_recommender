@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "book-recommender-revised"
+version = "1.0.0"
+description = "Reproducible offline book recommendation pipeline"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy",
+  "pandas",
+  "scikit-learn",
+  "scipy",
+  "joblib",
+  "nltk>=3.9",
+]
+
+[project.optional-dependencies]
+app = ["gradio>=4"]
+evaluation = ["matplotlib", "seaborn", "Pillow<13"]
+vector-db = ["chromadb>=1.0"]
+
+[project.scripts]
+book-recommender = "book_recommender.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

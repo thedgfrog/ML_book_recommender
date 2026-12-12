@@ -1,0 +1,332 @@
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.metrics import (
+    calinski_harabasz_score,
+    davies_bouldin_score,
+    silhouette_score,
+)
+from .clustering import (
+    K8_CLUSTER_GROUPS,
+    K8_CLUSTER_RATIONALES,
+    fit_description_vectors,
+)
+from .sentiment import (
+    SENTIMENT_FEATURE_WEIGHT,
+    VADER_NEUTRAL_THRESHOLD,
+    sentiment_feature_matrix,
+)
+
+def precision_recall_ndcg(relevant: set[str], ranked: list[str], k: int) -> tuple[float, float, float]:
+    top = ranked[:k]
+    hits = sum(item in relevant for item in top)
+    precision = hits / k
+    recall = hits / len(relevant) if relevant else 0.0
+    dcg = sum(
+        1.0 / np.log2(rank + 2)
+        for rank, item in enumerate(top)
+        if item in relevant
+    )
+    ideal_hits = min(k, len(relevant))
+    idcg = sum(1.0 / np.log2(rank + 2) for rank in range(ideal_hits))
+    ndcg = dcg / idcg if idcg else 0.0
+    return precision, recall, ndcg
+
+
+def evaluate_retrieval(catalog: pd.DataFrame, vectorizer, matrix,
+                       sample_size: int = 600, seed: int = 42) -> dict:
+    rng = np.random.default_rng(seed)
+    candidate = catalog[
+        catalog["title"].fillna("").str.strip().ne("")
+        & catalog["categories"].fillna("unknown").ne("unknown")
+    ]
+    positions = candidate.index.to_numpy()
+    size = min(sample_size, len(candidate))
+    indexes = rng.choice(positions, size=size, replace=False)
+
+    metrics = {k: [] for k in ("precision@5", "recision@10", "recall@10", "ndcg@10")}
+    metrics.pop("recision@10")
+    metrics["precision@10"] = []
+    for index in indexes:
+        row = candidate.loc[index]
+        category = str(row["categories"]).split(",")[0].strip().lower()
+        if not category:
+            continue
+        relevant = set(
+            candidate.index[
+                candidate["categories"].fillna("").astype(str).str.lower()
+                .str.startswith(category)
+            ].astype(str)
+        )
+        relevant.discard(str(index))
+        if not relevant:
+            continue
+
+        query = vectorizer.transform([str(row["title"])])
+        scores = (matrix @ query.T).toarray().ravel()
+        scores[index] = -1.0
+        order = np.argsort(-scores, kind="stable")[:10]
+        ranked = [str(i) for i in order]
+        p5, _, _ = precision_recall_ndcg(relevant, ranked, 5)
+        p10, recall10, ndcg10 = precision_recall_ndcg(relevant, ranked, 10)
+        metrics["precision@5"].append(p5)
+        metrics["precision@10"].append(p10)
+        metrics["recall@10"].append(recall10)
+        metrics["ndcg@10"].append(ndcg10)
+
+    return {
+        "sample_size": len(metrics["precision@10"]),
+        "definition": "Proxy relevance: books whose categories start with the sampled query's category.",
+        **{name: float(np.mean(values)) if values else 0.0
+           for name, values in metrics.items()},
+    }
+
+
+def evaluate_clustering(catalog: pd.DataFrame, sample_size: int = 3000,
+                        seed: int = 42) -> dict:
+    vectorizer, tfidf, svd, vectors = fit_description_vectors(
+        catalog["description"], seed=seed
+    )
+
+    rng = np.random.default_rng(seed)
+    size = min(sample_size, len(vectors))
+    sample = rng.choice(len(vectors), size=size, replace=False)
+    x_sample = vectors[sample]
+
+    results = []
+    inertia = []
+    k8_details = []
+    feature_names = vectorizer.get_feature_names_out()
+    for k in (3, 4, 5, 6, 8):
+        model = KMeans(n_clusters=k, random_state=seed, n_init=10, max_iter=300)
+        labels = model.fit_predict(vectors)
+        metric_labels = labels[sample]
+        silhouette = silhouette_score(x_sample, metric_labels, metric="cosine")
+        db = davies_bouldin_score(x_sample, metric_labels)
+        ch = calinski_harabasz_score(x_sample, metric_labels)
+        results.append({
+            "k": k,
+            "silhouette_cosine": float(silhouette),
+            "davies_bouldin": float(db),
+            "calinski_harabasz": float(ch),
+        })
+        inertia.append({"k": k, "inertia": float(model.inertia_)})
+        if k == 8:
+            for cluster_id in range(k):
+                member_indexes = np.flatnonzero(labels == cluster_id)
+                term_means = np.asarray(tfidf[member_indexes].mean(axis=0)).ravel()
+                top_term_indexes = np.argsort(term_means)[::-1][:12]
+                cluster_row = catalog.iloc[member_indexes]
+                legacy_counts = (
+                    cluster_row["legacy_k4_category"]
+                    .value_counts()
+                    .to_dict()
+                    if "legacy_k4_category" in cluster_row.columns else {}
+                )
+                distances = np.linalg.norm(
+                    vectors[member_indexes] - model.cluster_centers_[cluster_id],
+                    axis=1,
+                )
+                representative_order = np.argsort(distances)[:5]
+                representatives = []
+                for local_index in representative_order:
+                    row = cluster_row.iloc[local_index]
+                    representatives.append({
+                        "title": str(row["title"]),
+                        "authors": str(row["authors"]),
+                        "description": str(row["description"])[:220],
+                    })
+                mapped_counts = {
+                    str(label): int(count)
+                    for label, count in legacy_counts.items()
+                    if label != "Unassigned"
+                }
+                legacy_majority_reference = (
+                    max(mapped_counts, key=mapped_counts.get)
+                    if mapped_counts else "Needs manual review"
+                )
+                assigned_group = K8_CLUSTER_GROUPS[cluster_id]
+                k8_details.append({
+                    "cluster_id": cluster_id,
+                    "size": int(len(member_indexes)),
+                    "top_terms": feature_names[top_term_indexes].tolist(),
+                    "representative_books": representatives,
+                    "legacy_k4_group_counts": {
+                        str(label): int(count) for label, count in legacy_counts.items()
+                    },
+                    "legacy_k4_majority_reference_only": legacy_majority_reference,
+                    "four_group": assigned_group,
+                    "group_rationale": K8_CLUSTER_RATIONALES[cluster_id],
+                    "mapping_status": "approved_and_applied",
+                })
+
+    return {
+        "lsa_shape": list(vectors.shape),
+        "explained_variance_ratio": float(svd.explained_variance_ratio_.sum()),
+        "models": results,
+        "elbow": inertia,
+        "k8_cluster_analysis": k8_details,
+    }
+
+
+def evaluate_sentiment(catalog: pd.DataFrame, sample_size: int = 3000,
+                       seed: int = 42) -> dict:
+    features, lexicon_scores = sentiment_feature_matrix(
+        catalog["description"], analyzer=None
+    )
+    cluster_ids = catalog["sentiment_cluster"].to_numpy(dtype=int)
+    labels = catalog["sentiment_polarity"].astype(str).to_numpy()
+    compounds = catalog["sentiment_compound"].to_numpy(dtype=float)
+
+    rng = np.random.default_rng(seed)
+    size = min(sample_size, len(catalog))
+    sample = rng.choice(len(catalog), size=size, replace=False)
+    sampled_labels = cluster_ids[sample]
+    silhouette = None
+    if np.unique(sampled_labels).size > 1:
+        silhouette = float(
+            silhouette_score(features[sample], sampled_labels, metric="cosine")
+        )
+
+    vader_compound = lexicon_scores["compound"].to_numpy(dtype=float)
+    non_neutral = np.abs(vader_compound) >= VADER_NEUTRAL_THRESHOLD
+    vader_polarities = np.where(vader_compound >= 0, "Positive", "Negative")
+    lexicon_agreement = (
+        float(np.mean(labels[non_neutral] == vader_polarities[non_neutral]))
+        if non_neutral.any()
+        else None
+    )
+
+    summaries = []
+    for cluster_id in sorted(np.unique(cluster_ids)):
+        mask = cluster_ids == cluster_id
+        cluster_polarity = str(labels[np.flatnonzero(mask)[0]])
+        cluster_compounds = compounds[mask]
+        summaries.append({
+            "cluster_id": int(cluster_id),
+            "polarity": cluster_polarity,
+            "books": int(mask.sum()),
+            "mean_compound": float(np.mean(cluster_compounds)),
+            "median_compound": float(np.median(cluster_compounds)),
+            "positive_lexicon_share": float(
+                np.mean(cluster_compounds >= VADER_NEUTRAL_THRESHOLD)
+            ),
+            "negative_lexicon_share": float(
+                np.mean(cluster_compounds <= -VADER_NEUTRAL_THRESHOLD)
+            ),
+            "neutral_lexicon_share": float(
+                np.mean(np.abs(cluster_compounds) < VADER_NEUTRAL_THRESHOLD)
+            ),
+        })
+
+    positive_mean = next(
+        row["mean_compound"] for row in summaries
+        if row["polarity"] == "Positive"
+    )
+    negative_mean = next(
+        row["mean_compound"] for row in summaries
+        if row["polarity"] == "Negative"
+    )
+    examples = {}
+    for polarity in ("Positive", "Negative"):
+        indexes = np.flatnonzero(labels == polarity)
+        order = indexes[np.argsort(compounds[indexes])]
+        if polarity == "Positive":
+            order = order[::-1]
+        examples[polarity] = [
+            {
+                "title": str(catalog.iloc[index]["title"]),
+                "compound": float(compounds[index]),
+                "description": str(catalog.iloc[index]["description"])[:220],
+            }
+            for index in order[:5]
+        ]
+
+    return {
+        "method": (
+            "NLTK VADER lexicon scores appended to description TF-IDF, "
+            "L2-normalized, then clustered by spherical K-Means K=2; cluster "
+            "names are oriented by mean VADER compound score."
+        ),
+        "ground_truth_available": False,
+        "accuracy_metrics_reported": False,
+        "lexicon_feature_weight": SENTIMENT_FEATURE_WEIGHT,
+        "vader_neutral_threshold": VADER_NEUTRAL_THRESHOLD,
+        "evaluation_sample_size": size,
+        "silhouette_cosine": silhouette,
+        "cluster_polarity_gap": float(positive_mean - negative_mean),
+        "lexicon_agreement_on_non_neutral": lexicon_agreement,
+        "non_neutral_lexicon_coverage": float(np.mean(non_neutral)),
+        "lexicon_polarity_counts": {
+            str(label): int(count)
+            for label, count in pd.Series(
+                np.where(
+                    vader_compound >= VADER_NEUTRAL_THRESHOLD,
+                    "Positive",
+                    np.where(
+                        vader_compound <= -VADER_NEUTRAL_THRESHOLD,
+                        "Negative",
+                        "Neutral",
+                    ),
+                )
+            ).value_counts().items()
+        },
+        "clusters": summaries,
+        "extreme_examples": examples,
+        "interpretation": (
+            "These are unsupervised, lexicon-oriented polarity pseudo-labels. "
+            "Silhouette and lexicon agreement are diagnostics, not accuracy "
+            "against independently labeled ground truth."
+        ),
+    }
+
+
+def evaluate_data(raw_csv: Path, processed_csv: Path) -> dict:
+    raw = pd.read_csv(raw_csv)
+    processed = pd.read_csv(processed_csv)
+    missing_raw = raw.isna().sum()
+    cluster_counts = (
+        processed["predicted_category"].fillna("Unassigned").value_counts().to_dict()
+        if "predicted_category" in processed.columns else {}
+    )
+    legacy_counts = (
+        processed["legacy_k4_category"].fillna("Unassigned").value_counts().to_dict()
+        if "legacy_k4_category" in processed.columns else {}
+    )
+    sentiment_counts = (
+        processed["sentiment_polarity"].fillna("Unassigned").value_counts().to_dict()
+        if "sentiment_polarity" in processed.columns else {}
+    )
+    sentiment_lexicon_counts = (
+        processed["sentiment_lexicon_polarity"]
+        .fillna("Unassigned").value_counts().to_dict()
+        if "sentiment_lexicon_polarity" in processed.columns else {}
+    )
+    return {
+        "raw_rows": len(raw),
+        "raw_columns": len(raw.columns),
+        "processed_rows": len(processed),
+        "removed_rows": len(raw) - len(processed),
+        "raw_missing_values": {str(k): int(v) for k, v in missing_raw.items()},
+        "raw_duplicate_isbn13": int(raw["isbn13"].duplicated().sum()),
+        "processed_duplicate_isbn13": int(processed["isbn13"].duplicated().sum()),
+        "processed_empty_titles": int(processed["title"].fillna("").str.strip().eq("").sum()),
+        "processed_empty_descriptions": int(processed["description"].fillna("").str.strip().eq("").sum()),
+        "cluster_category_counts": {str(k): int(v) for k, v in cluster_counts.items()},
+        "legacy_k4_category_counts": {
+            str(k): int(v) for k, v in legacy_counts.items()
+        },
+        "sentiment_polarity_counts": {
+            str(k): int(v) for k, v in sentiment_counts.items()
+        },
+        "sentiment_lexicon_polarity_counts": {
+            str(k): int(v) for k, v in sentiment_lexicon_counts.items()
+        },
+        "cluster_category_labeled_rows": int(
+            sum(v for k, v in cluster_counts.items() if k != "Unassigned")
+        ),
+        "cluster_category_unassigned_rows": int(cluster_counts.get("Unassigned", 0)),
+    }
