@@ -93,7 +93,10 @@ The legacy UI already performs cosine-style retrieval. Cosine similarity is norm
 ### 4.4 K-Means K=8 consolidated to four UI groups
 
 The user's intended architecture is K-Means `K=8`, with the eight fine-grained
-clusters consolidated into four interpretable UI groups. The checked-in legacy
+clusters consolidated into four interpretable UI groups. Before the approved
+mapping is applied, each K=8 cluster is summarized from raw word appearance
+counts in its member descriptions (English/custom stopwords removed).
+The checked-in legacy
 notebook snapshot currently shows `BEST_K = 4` and a four-label mapping; that
 saved K=4 dataset cannot supply the actual K=8 assignments. We therefore ran a
 fresh description-only TF-IDF → 100D LSA → normalized K-Means K=8 analysis.

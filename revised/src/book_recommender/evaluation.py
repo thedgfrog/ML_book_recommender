@@ -13,6 +13,7 @@ from .clustering import (
     K8_CLUSTER_GROUPS,
     K8_CLUSTER_RATIONALES,
     fit_description_vectors,
+    top_word_frequencies,
 )
 from .sentiment import (
     SENTIMENT_FEATURE_WEIGHT,
@@ -99,7 +100,6 @@ def evaluate_clustering(catalog: pd.DataFrame, sample_size: int = 3000,
     results = []
     inertia = []
     k8_details = []
-    feature_names = vectorizer.get_feature_names_out()
     for k in (3, 4, 5, 6, 8):
         model = KMeans(n_clusters=k, random_state=seed, n_init=10, max_iter=300)
         labels = model.fit_predict(vectors)
@@ -117,9 +117,11 @@ def evaluate_clustering(catalog: pd.DataFrame, sample_size: int = 3000,
         if k == 8:
             for cluster_id in range(k):
                 member_indexes = np.flatnonzero(labels == cluster_id)
-                term_means = np.asarray(tfidf[member_indexes].mean(axis=0)).ravel()
-                top_term_indexes = np.argsort(term_means)[::-1][:12]
                 cluster_row = catalog.iloc[member_indexes]
+                word_frequencies = top_word_frequencies(
+                    cluster_row["description"],
+                    limit=12,
+                )
                 legacy_counts = (
                     cluster_row["legacy_k4_category"]
                     .value_counts()
@@ -152,7 +154,8 @@ def evaluate_clustering(catalog: pd.DataFrame, sample_size: int = 3000,
                 k8_details.append({
                     "cluster_id": cluster_id,
                     "size": int(len(member_indexes)),
-                    "top_terms": feature_names[top_term_indexes].tolist(),
+                    "top_terms": [item["word"] for item in word_frequencies],
+                    "top_word_frequencies": word_frequencies,
                     "representative_books": representatives,
                     "legacy_k4_group_counts": {
                         str(label): int(count) for label, count in legacy_counts.items()

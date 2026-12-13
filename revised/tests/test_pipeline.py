@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pandas as pd
 
 from book_recommender.config import Config
-from book_recommender.clustering import K8_CLUSTER_GROUPS
+from book_recommender.clustering import K8_CLUSTER_GROUPS, top_word_frequencies
 from book_recommender.data import clean_text, load_catalog
 from book_recommender.pipeline import build
 from book_recommender.retrieval import BookRetriever
@@ -56,6 +56,20 @@ class PipelineTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_top_word_frequencies_uses_raw_description_counts(self):
+        frequencies = top_word_frequencies([
+            "A detective follows a mystery.",
+            "A detective solves another mystery.",
+        ], limit=12)
+
+        self.assertEqual(
+            frequencies[:2],
+            [
+                {"word": "detective", "frequency": 2},
+                {"word": "mystery", "frequency": 2},
+            ],
+        )
 
     def test_clean_text_removes_html_and_whitespace(self):
         self.assertEqual(clean_text("<p>Hello &amp;  world</p>\n"), "Hello & world")

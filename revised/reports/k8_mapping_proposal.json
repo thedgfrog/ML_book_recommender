@@ -3,18 +3,68 @@
     "cluster_id": 0,
     "size": 2458,
     "top_terms": [
-      "young",
-      "story",
       "world",
+      "story",
+      "young",
       "novel",
       "love",
-      "family",
       "man",
       "time",
+      "family",
       "original",
-      "york",
-      "lives",
-      "adventures"
+      "years",
+      "people",
+      "woman"
+    ],
+    "top_word_frequencies": [
+      {
+        "word": "world",
+        "frequency": 460
+      },
+      {
+        "word": "story",
+        "frequency": 379
+      },
+      {
+        "word": "young",
+        "frequency": 344
+      },
+      {
+        "word": "novel",
+        "frequency": 328
+      },
+      {
+        "word": "love",
+        "frequency": 322
+      },
+      {
+        "word": "man",
+        "frequency": 286
+      },
+      {
+        "word": "time",
+        "frequency": 273
+      },
+      {
+        "word": "family",
+        "frequency": 264
+      },
+      {
+        "word": "original",
+        "frequency": 197
+      },
+      {
+        "word": "years",
+        "frequency": 188
+      },
+      {
+        "word": "people",
+        "frequency": 155
+      },
+      {
+        "word": "woman",
+        "frequency": 154
+      }
     ],
     "representative_books": [
       {
@@ -61,16 +111,66 @@
     "top_terms": [
       "guide",
       "information",
-      "provides",
       "text",
-      "offers",
+      "provides",
+      "study",
       "features",
+      "help",
+      "life",
+      "classic",
+      "shakespeare",
       "use",
-      "recipes",
-      "advice",
-      "updated",
-      "practical",
-      "explains"
+      "world"
+    ],
+    "top_word_frequencies": [
+      {
+        "word": "guide",
+        "frequency": 195
+      },
+      {
+        "word": "information",
+        "frequency": 133
+      },
+      {
+        "word": "text",
+        "frequency": 113
+      },
+      {
+        "word": "provides",
+        "frequency": 106
+      },
+      {
+        "word": "study",
+        "frequency": 99
+      },
+      {
+        "word": "features",
+        "frequency": 98
+      },
+      {
+        "word": "help",
+        "frequency": 97
+      },
+      {
+        "word": "life",
+        "frequency": 94
+      },
+      {
+        "word": "classic",
+        "frequency": 90
+      },
+      {
+        "word": "shakespeare",
+        "frequency": 79
+      },
+      {
+        "word": "use",
+        "frequency": 78
+      },
+      {
+        "word": "world",
+        "frequency": 74
+      }
     ],
     "representative_books": [
       {
@@ -116,17 +216,67 @@
     "size": 601,
     "top_terms": [
       "murder",
-      "killer",
-      "detective",
-      "case",
-      "finds",
       "man",
+      "killer",
       "death",
-      "mystery",
+      "finds",
+      "detective",
       "woman",
+      "case",
+      "world",
       "secret",
-      "police",
-      "agent"
+      "young",
+      "mystery"
+    ],
+    "top_word_frequencies": [
+      {
+        "word": "murder",
+        "frequency": 155
+      },
+      {
+        "word": "man",
+        "frequency": 108
+      },
+      {
+        "word": "killer",
+        "frequency": 94
+      },
+      {
+        "word": "death",
+        "frequency": 86
+      },
+      {
+        "word": "finds",
+        "frequency": 85
+      },
+      {
+        "word": "detective",
+        "frequency": 84
+      },
+      {
+        "word": "woman",
+        "frequency": 84
+      },
+      {
+        "word": "case",
+        "frequency": 80
+      },
+      {
+        "word": "world",
+        "frequency": 72
+      },
+      {
+        "word": "secret",
+        "frequency": 68
+      },
+      {
+        "word": "young",
+        "frequency": 63
+      },
+      {
+        "word": "mystery",
+        "frequency": 62
+      }
     ],
     "representative_books": [
       {
@@ -172,17 +322,67 @@
     "size": 696,
     "top_terms": [
       "life",
+      "world",
+      "story",
+      "love",
       "family",
       "man",
-      "world",
-      "love",
-      "story",
-      "years",
-      "woman",
-      "career",
-      "novel",
       "time",
-      "personal"
+      "years",
+      "novel",
+      "woman",
+      "young",
+      "death"
+    ],
+    "top_word_frequencies": [
+      {
+        "word": "life",
+        "frequency": 930
+      },
+      {
+        "word": "world",
+        "frequency": 131
+      },
+      {
+        "word": "story",
+        "frequency": 117
+      },
+      {
+        "word": "love",
+        "frequency": 115
+      },
+      {
+        "word": "family",
+        "frequency": 104
+      },
+      {
+        "word": "man",
+        "frequency": 103
+      },
+      {
+        "word": "time",
+        "frequency": 89
+      },
+      {
+        "word": "years",
+        "frequency": 86
+      },
+      {
+        "word": "novel",
+        "frequency": 77
+      },
+      {
+        "word": "woman",
+        "frequency": 66
+      },
+      {
+        "word": "young",
+        "frequency": 58
+      },
+      {
+        "word": "death",
+        "frequency": 56
+      }
     ],
     "representative_books": [
       {
@@ -228,17 +428,67 @@
     "size": 315,
     "top_terms": [
       "war",
-      "world war",
       "world",
-      "war ii",
       "ii",
-      "civil",
-      "civil war",
       "history",
       "american",
       "life",
+      "civil",
+      "years",
+      "novel",
+      "story",
       "men",
-      "years"
+      "time"
+    ],
+    "top_word_frequencies": [
+      {
+        "word": "war",
+        "frequency": 446
+      },
+      {
+        "word": "world",
+        "frequency": 197
+      },
+      {
+        "word": "ii",
+        "frequency": 72
+      },
+      {
+        "word": "history",
+        "frequency": 69
+      },
+      {
+        "word": "american",
+        "frequency": 64
+      },
+      {
+        "word": "life",
+        "frequency": 57
+      },
+      {
+        "word": "civil",
+        "frequency": 54
+      },
+      {
+        "word": "years",
+        "frequency": 52
+      },
+      {
+        "word": "novel",
+        "frequency": 50
+      },
+      {
+        "word": "story",
+        "frequency": 45
+      },
+      {
+        "word": "men",
+        "frequency": 43
+      },
+      {
+        "word": "time",
+        "frequency": 37
+      }
     ],
     "representative_books": [
       {
@@ -283,18 +533,68 @@
     "cluster_id": 5,
     "size": 227,
     "top_terms": [
-      "year",
       "old",
-      "year old",
+      "year",
       "life",
-      "sister",
-      "father",
-      "school",
-      "thirteen year",
-      "sixteen year",
       "years",
+      "world",
+      "father",
+      "family",
+      "time",
+      "school",
       "girl",
-      "thirteen"
+      "finds",
+      "friend"
+    ],
+    "top_word_frequencies": [
+      {
+        "word": "old",
+        "frequency": 234
+      },
+      {
+        "word": "year",
+        "frequency": 223
+      },
+      {
+        "word": "life",
+        "frequency": 54
+      },
+      {
+        "word": "years",
+        "frequency": 36
+      },
+      {
+        "word": "world",
+        "frequency": 35
+      },
+      {
+        "word": "father",
+        "frequency": 30
+      },
+      {
+        "word": "family",
+        "frequency": 29
+      },
+      {
+        "word": "time",
+        "frequency": 27
+      },
+      {
+        "word": "school",
+        "frequency": 26
+      },
+      {
+        "word": "girl",
+        "frequency": 24
+      },
+      {
+        "word": "finds",
+        "frequency": 23
+      },
+      {
+        "word": "friend",
+        "frequency": 23
+      }
     ],
     "representative_books": [
       {
@@ -340,17 +640,67 @@
     "size": 1173,
     "top_terms": [
       "history",
-      "century",
-      "philosophy",
       "world",
-      "modern",
+      "century",
       "human",
+      "philosophy",
+      "modern",
+      "time",
+      "life",
       "political",
       "introduction",
-      "translation",
-      "examines",
-      "english",
-      "social"
+      "american",
+      "great"
+    ],
+    "top_word_frequencies": [
+      {
+        "word": "history",
+        "frequency": 307
+      },
+      {
+        "word": "world",
+        "frequency": 264
+      },
+      {
+        "word": "century",
+        "frequency": 207
+      },
+      {
+        "word": "human",
+        "frequency": 168
+      },
+      {
+        "word": "philosophy",
+        "frequency": 166
+      },
+      {
+        "word": "modern",
+        "frequency": 158
+      },
+      {
+        "word": "time",
+        "frequency": 153
+      },
+      {
+        "word": "life",
+        "frequency": 148
+      },
+      {
+        "word": "political",
+        "frequency": 144
+      },
+      {
+        "word": "introduction",
+        "frequency": 140
+      },
+      {
+        "word": "american",
+        "frequency": 132
+      },
+      {
+        "word": "great",
+        "frequency": 132
+      }
     ],
     "representative_books": [
       {
@@ -395,18 +745,68 @@
     "cluster_id": 7,
     "size": 447,
     "top_terms": [
-      "collection",
       "stories",
+      "collection",
       "short",
-      "short stories",
+      "fiction",
+      "story",
+      "life",
       "essays",
       "tales",
-      "fiction",
-      "collection short",
-      "collection stories",
-      "poems",
+      "world",
       "original",
-      "story"
+      "american",
+      "classic"
+    ],
+    "top_word_frequencies": [
+      {
+        "word": "stories",
+        "frequency": 334
+      },
+      {
+        "word": "collection",
+        "frequency": 300
+      },
+      {
+        "word": "short",
+        "frequency": 150
+      },
+      {
+        "word": "fiction",
+        "frequency": 65
+      },
+      {
+        "word": "story",
+        "frequency": 58
+      },
+      {
+        "word": "life",
+        "frequency": 56
+      },
+      {
+        "word": "essays",
+        "frequency": 55
+      },
+      {
+        "word": "tales",
+        "frequency": 53
+      },
+      {
+        "word": "world",
+        "frequency": 47
+      },
+      {
+        "word": "original",
+        "frequency": 43
+      },
+      {
+        "word": "american",
+        "frequency": 39
+      },
+      {
+        "word": "classic",
+        "frequency": 38
+      }
     ],
     "representative_books": [
       {

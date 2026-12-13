@@ -3,7 +3,7 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction import text
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import Normalizer
 
@@ -75,3 +75,28 @@ def fit_k8_cluster_labels(descriptions, seed: int = 42) -> np.ndarray:
         max_iter=300,
     )
     return model.fit_predict(vectors)
+
+
+def top_word_frequencies(descriptions, limit: int = 12) -> list[dict]:
+    cleaned = pd.Series(descriptions).fillna("").astype(str)
+    if cleaned.str.strip().eq("").all():
+        return []
+
+    stop_words = list(text.ENGLISH_STOP_WORDS.union(_CUSTOM_STOPWORDS))
+    vectorizer = CountVectorizer(
+        stop_words=stop_words,
+        ngram_range=(1, 1),
+        max_features=20_000,
+    )
+    counts = vectorizer.fit_transform(cleaned)
+    frequencies = np.asarray(counts.sum(axis=0)).ravel()
+    term_names = vectorizer.get_feature_names_out()
+    order = np.argsort(-frequencies, kind="stable")[:limit]
+    return [
+        {
+            "word": str(term_names[index]),
+            "frequency": int(frequencies[index]),
+        }
+        for index in order
+        if frequencies[index] > 0
+    ]
