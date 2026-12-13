@@ -1,6 +1,8 @@
 import argparse
 import json
 
+import pandas as pd
+
 from .config import default_config
 from .data import CLUSTER_CATEGORY_LABELS
 from .pipeline import build
@@ -75,6 +77,7 @@ def main(argv=None) -> int:
             retriever.matrix,
             sample_size=args.sample_size,
         )
+        query_details = retrieval.pop("per_query")
         clustering = evaluate_clustering(retriever.catalog)
         sentiment = evaluate_sentiment(retriever.catalog)
         data = evaluate_data(config.raw_csv, config.catalog_csv)
@@ -86,6 +89,36 @@ def main(argv=None) -> int:
         }
         output_dir = config.project_root / "reports"
         output_dir.mkdir(parents=True, exist_ok=True)
+        query_metrics = []
+        query_results = []
+        for query in query_details:
+            query_metrics.append({
+                key: value
+                for key, value in query.items()
+                if key != "top10_results"
+            })
+            for result in query["top10_results"]:
+                query_results.append({
+                    "query_row_id": query["query_row_id"],
+                    "query_title": query["query_title"],
+                    "query_category": query["query_category"],
+                    "relevant_books": query["relevant_books"],
+                    "rank": result["rank"],
+                    "result_row_id": result["row_id"],
+                    "result_title": result["title"],
+                    "result_categories": result["categories"],
+                    "is_relevant": result["is_relevant"],
+                })
+        pd.DataFrame(query_metrics).to_csv(
+            output_dir / "retrieval_query_metrics.csv",
+            index=False,
+            encoding="utf-8",
+        )
+        pd.DataFrame(query_results).to_csv(
+            output_dir / "retrieval_top10_results.csv",
+            index=False,
+            encoding="utf-8",
+        )
         (output_dir / "evaluation.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2),
             encoding="utf-8",

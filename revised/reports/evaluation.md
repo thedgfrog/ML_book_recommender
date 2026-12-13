@@ -66,12 +66,25 @@ have drifted between runs.
 
 ## Retrieval evaluation
 
+The run requested 600 sampled title queries; 571 had at least one other
+same-category book and were evaluated. The remaining 29 were skipped because
+the category-overlap proxy supplied no relevant result. Per-query metric rows
+and the ranked top-10 results with relevance flags are exported separately,
+so each aggregate can be audited. Bootstrap 95% confidence intervals describe
+variation across this sampled proxy-query set only; they are not human relevance
+validation.
+
 | Metric | Result |
 |---|---:|
 | Precision@5 | 0.2914 |
 | Precision@10 | 0.2587 |
 | Recall@10 | 0.0091 |
 | NDCG@10 | 0.2733 |
+
+Supporting CSVs:
+
+- `retrieval_query_metrics.csv`
+- `retrieval_top10_results.csv`
 
 ## Clustering evaluation
 
@@ -80,6 +93,10 @@ this description-only run. K=8 had silhouette cosine 0.0499, Davies-Bouldin
 4.7882, and Calinski-Harabasz 39.36. The low silhouette indicates weak natural
 separation, so the four groups should be treated as useful search filters, not
 verified genres or a high-confidence classification model.
+Metrics were calculated on a deterministic sample of 3,000 rows (seed 42);
+K-Means was fit on the full vector matrix using `n_init=10` and `max_iter=300`.
+The tested K values were 3, 4, 5, 6, and 8; the elbow curve did not establish
+a uniquely optimal K.
 
 ## Lexicon-supported positive/negative polarity
 

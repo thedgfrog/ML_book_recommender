@@ -1,0 +1,5 @@
+Diagnostic,Value
+Cosine silhouette (combined features),0.32628881883837496
+Positive-minus-negative mean compound gap,1.1258198751460151
+Agreement with VADER on non-neutral rows (not accuracy),1.0
+Non-neutral VADER coverage,0.8755345143555284

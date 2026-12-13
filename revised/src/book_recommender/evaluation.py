@@ -48,13 +48,15 @@ def evaluate_retrieval(catalog: pd.DataFrame, vectorizer, matrix,
     size = min(sample_size, len(candidate))
     indexes = rng.choice(positions, size=size, replace=False)
 
-    metrics = {k: [] for k in ("precision@5", "recision@10", "recall@10", "ndcg@10")}
-    metrics.pop("recision@10")
-    metrics["precision@10"] = []
+    metric_names = ("precision@5", "precision@10", "recall@10", "ndcg@10")
+    metrics = {name: [] for name in metric_names}
+    query_details = []
+    skipped_no_relevant = 0
     for index in indexes:
         row = candidate.loc[index]
         category = str(row["categories"]).split(",")[0].strip().lower()
         if not category:
+            skipped_no_relevant += 1
             continue
         relevant = set(
             candidate.index[
@@ -64,23 +66,80 @@ def evaluate_retrieval(catalog: pd.DataFrame, vectorizer, matrix,
         )
         relevant.discard(str(index))
         if not relevant:
+            skipped_no_relevant += 1
             continue
 
         query = vectorizer.transform([str(row["title"])])
         scores = (matrix @ query.T).toarray().ravel()
-        scores[index] = -1.0
-        order = np.argsort(-scores, kind="stable")[:10]
+        scores[index] = -np.inf
+        order = np.argsort(-scores, kind="stable")
+        order = order[order != index][:10]
         ranked = [str(i) for i in order]
         p5, _, _ = precision_recall_ndcg(relevant, ranked, 5)
         p10, recall10, ndcg10 = precision_recall_ndcg(relevant, ranked, 10)
-        metrics["precision@5"].append(p5)
-        metrics["precision@10"].append(p10)
-        metrics["recall@10"].append(recall10)
-        metrics["ndcg@10"].append(ndcg10)
+        query_metrics = {
+            "precision@5": p5,
+            "precision@10": p10,
+            "recall@10": recall10,
+            "ndcg@10": ndcg10,
+        }
+        for name, value in query_metrics.items():
+            metrics[name].append(value)
+
+        top10_results = []
+        for rank, result_index in enumerate(order, start=1):
+            result_row = catalog.loc[result_index]
+            top10_results.append({
+                "rank": rank,
+                "row_id": str(result_row.get("row_id", result_index)),
+                "title": str(result_row["title"]),
+                "categories": str(result_row["categories"]),
+                "is_relevant": str(result_index) in relevant,
+            })
+        query_details.append({
+            "query_row_id": str(row.get("row_id", index)),
+            "query_title": str(row["title"]),
+            "query_category": str(row["categories"]),
+            "relevant_books": len(relevant),
+            "hits_at_5": int(round(p5 * 5)),
+            "hits_at_10": int(round(p10 * 10)),
+            **query_metrics,
+            "top10_results": top10_results,
+        })
+
+    metric_uncertainty = {}
+    for name, values in metrics.items():
+        observations = np.asarray(values, dtype=float)
+        if observations.size == 0:
+            metric_uncertainty[name] = {
+                "std": None,
+                "bootstrap_95_ci": [None, None],
+            }
+            continue
+        rng = np.random.default_rng(seed)
+        bootstrap_indexes = rng.integers(
+            0,
+            observations.size,
+            size=(1000, observations.size),
+        )
+        bootstrap_means = observations[bootstrap_indexes].mean(axis=1)
+        metric_uncertainty[name] = {
+            "std": float(np.std(observations, ddof=1))
+            if observations.size > 1 else 0.0,
+            "bootstrap_95_ci": [
+                float(np.percentile(bootstrap_means, 2.5)),
+                float(np.percentile(bootstrap_means, 97.5)),
+            ],
+        }
 
     return {
         "sample_size": len(metrics["precision@10"]),
+        "requested_sample_size": int(sample_size),
+        "skipped_no_relevant": skipped_no_relevant,
+        "seed": int(seed),
         "definition": "Proxy relevance: books whose categories start with the sampled query's category.",
+        "metric_uncertainty": metric_uncertainty,
+        "per_query": query_details,
         **{name: float(np.mean(values)) if values else 0.0
            for name, values in metrics.items()},
     }
@@ -100,7 +159,8 @@ def evaluate_clustering(catalog: pd.DataFrame, sample_size: int = 3000,
     results = []
     inertia = []
     k8_details = []
-    for k in (3, 4, 5, 6, 8):
+    candidate_ks = (3, 4, 5, 6, 8)
+    for k in candidate_ks:
         model = KMeans(n_clusters=k, random_state=seed, n_init=10, max_iter=300)
         labels = model.fit_predict(vectors)
         metric_labels = labels[sample]
@@ -169,6 +229,16 @@ def evaluate_clustering(catalog: pd.DataFrame, sample_size: int = 3000,
     return {
         "lsa_shape": list(vectors.shape),
         "explained_variance_ratio": float(svd.explained_variance_ratio_.sum()),
+        "settings": {
+            "candidate_ks": list(candidate_ks),
+            "metric_sample_size": int(size),
+            "metric_sample_seed": int(seed),
+            "lsa_components": int(vectors.shape[1]),
+            "lsa_random_state": int(seed),
+            "kmeans_random_state": int(seed),
+            "kmeans_n_init": 10,
+            "kmeans_max_iter": 300,
+        },
         "models": results,
         "elbow": inertia,
         "k8_cluster_analysis": k8_details,

@@ -1,0 +1,7 @@
+Step,Rows remaining,Removed at step
+Raw source rows,6810,0
+After duplicate ISBN-13 removal,6810,0
+After missing ISBN-13 removal,6810,0
+After blank/invalid title removal,6810,0
+After blank/invalid description removal,6548,262
+Processed catalog,6548,0

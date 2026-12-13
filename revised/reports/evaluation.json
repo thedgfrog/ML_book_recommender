@@ -49,11 +49,44 @@
   },
   "retrieval": {
     "sample_size": 571,
+    "requested_sample_size": 600,
+    "skipped_no_relevant": 29,
+    "seed": 42,
     "definition": "Proxy relevance: books whose categories start with the sampled query's category.",
+    "metric_uncertainty": {
+      "precision@5": {
+        "std": 0.2908787381132473,
+        "bootstrap_95_ci": [
+          0.2672504378283713,
+          0.31629597197898424
+        ]
+      },
+      "precision@10": {
+        "std": 0.25209504070130917,
+        "bootstrap_95_ci": [
+          0.23694833625218917,
+          0.27951838879159374
+        ]
+      },
+      "recall@10": {
+        "std": 0.046938735959187,
+        "bootstrap_95_ci": [
+          0.00608085386005953,
+          0.013474884521824262
+        ]
+      },
+      "ndcg@10": {
+        "std": 0.25995220940894725,
+        "bootstrap_95_ci": [
+          0.2506519362858154,
+          0.29594431161386703
+        ]
+      }
+    },
     "precision@5": 0.2914185639229422,
+    "precision@10": 0.2586690017513135,
     "recall@10": 0.009139262679873458,
-    "ndcg@10": 0.273283346226237,
-    "precision@10": 0.2586690017513135
+    "ndcg@10": 0.273283346226237
   },
   "clustering": {
     "lsa_shape": [
@@ -61,6 +94,22 @@
       100
     ],
     "explained_variance_ratio": 0.09359111805814356,
+    "settings": {
+      "candidate_ks": [
+        3,
+        4,
+        5,
+        6,
+        8
+      ],
+      "metric_sample_size": 3000,
+      "metric_sample_seed": 42,
+      "lsa_components": 100,
+      "lsa_random_state": 42,
+      "kmeans_random_state": 42,
+      "kmeans_n_init": 10,
+      "kmeans_max_iter": 300
+    },
     "models": [
       {
         "k": 3,
