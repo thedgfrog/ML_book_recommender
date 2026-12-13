@@ -4,11 +4,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
+from sklearn.decomposition import TruncatedSVD
 from sklearn.metrics import (
     calinski_harabasz_score,
     davies_bouldin_score,
     silhouette_score,
 )
+from sklearn.preprocessing import Normalizer
 from .clustering import (
     K8_CLUSTER_GROUPS,
     K8_CLUSTER_RATIONALES,
@@ -35,6 +37,36 @@ def precision_recall_ndcg(relevant: set[str], ranked: list[str], k: int) -> tupl
     idcg = sum(1.0 / np.log2(rank + 2) for rank in range(ideal_hits))
     ndcg = dcg / idcg if idcg else 0.0
     return precision, recall, ndcg
+
+
+def _summarize_query_metrics(metrics: dict, seed: int) -> tuple[dict, dict]:
+    averages = {}
+    uncertainty = {}
+    for name, values in metrics.items():
+        observations = np.asarray(values, dtype=float)
+        averages[name] = float(np.mean(observations)) if observations.size else 0.0
+        if observations.size == 0:
+            uncertainty[name] = {
+                "std": None,
+                "bootstrap_95_ci": [None, None],
+            }
+            continue
+        rng = np.random.default_rng(seed)
+        bootstrap_indexes = rng.integers(
+            0,
+            observations.size,
+            size=(1000, observations.size),
+        )
+        bootstrap_means = observations[bootstrap_indexes].mean(axis=1)
+        uncertainty[name] = {
+            "std": float(np.std(observations, ddof=1))
+            if observations.size > 1 else 0.0,
+            "bootstrap_95_ci": [
+                float(np.percentile(bootstrap_means, 2.5)),
+                float(np.percentile(bootstrap_means, 97.5)),
+            ],
+        }
+    return averages, uncertainty
 
 
 def evaluate_retrieval(catalog: pd.DataFrame, vectorizer, matrix,
@@ -107,30 +139,7 @@ def evaluate_retrieval(catalog: pd.DataFrame, vectorizer, matrix,
             "top10_results": top10_results,
         })
 
-    metric_uncertainty = {}
-    for name, values in metrics.items():
-        observations = np.asarray(values, dtype=float)
-        if observations.size == 0:
-            metric_uncertainty[name] = {
-                "std": None,
-                "bootstrap_95_ci": [None, None],
-            }
-            continue
-        rng = np.random.default_rng(seed)
-        bootstrap_indexes = rng.integers(
-            0,
-            observations.size,
-            size=(1000, observations.size),
-        )
-        bootstrap_means = observations[bootstrap_indexes].mean(axis=1)
-        metric_uncertainty[name] = {
-            "std": float(np.std(observations, ddof=1))
-            if observations.size > 1 else 0.0,
-            "bootstrap_95_ci": [
-                float(np.percentile(bootstrap_means, 2.5)),
-                float(np.percentile(bootstrap_means, 97.5)),
-            ],
-        }
+    averages, metric_uncertainty = _summarize_query_metrics(metrics, seed)
 
     return {
         "sample_size": len(metrics["precision@10"]),
@@ -140,8 +149,244 @@ def evaluate_retrieval(catalog: pd.DataFrame, vectorizer, matrix,
         "definition": "Proxy relevance: books whose categories start with the sampled query's category.",
         "metric_uncertainty": metric_uncertainty,
         "per_query": query_details,
-        **{name: float(np.mean(values)) if values else 0.0
-           for name, values in metrics.items()},
+        **averages,
+    }
+
+
+def evaluate_chroma_retrieval(catalog: pd.DataFrame, vectorizer, matrix,
+                              chroma_dir: Path, query_details: list[dict],
+                              seed: int = 42) -> dict:
+    try:
+        import chromadb
+    except ImportError as exc:
+        raise RuntimeError(
+            "ChromaDB is not installed. Install it with "
+            "py -m pip install -e '.[vector-db]'"
+        ) from exc
+
+    client = chromadb.PersistentClient(path=str(chroma_dir))
+    collection = client.get_collection("books")
+    stored = collection.get(include=["embeddings"])
+    stored_ids = [str(row_id) for row_id in stored["ids"]]
+    catalog_ids = catalog["row_id"].astype(str).tolist()
+    stored_id_set = set(stored_ids)
+    catalog_id_set = set(catalog_ids)
+    if stored_id_set != catalog_id_set or len(stored_ids) != len(catalog_ids):
+        raise ValueError(
+            "Chroma collection IDs do not match the catalog; rebuild it with "
+            "`book-recommender build --with-chroma` before evaluating."
+        )
+
+    stored_embeddings = stored.get("embeddings")
+    if stored_embeddings is None or len(stored_embeddings) == 0:
+        raise ValueError("Chroma collection contains no stored embeddings.")
+    embedding_dimensions = len(stored_embeddings[0])
+    embedding_by_id = {
+        row_id: embedding
+        for row_id, embedding in zip(stored_ids, stored_embeddings)
+    }
+    dense_vectors = np.asarray(
+        [embedding_by_id[row_id] for row_id in catalog_ids],
+        dtype=np.float32,
+    )
+    if dense_vectors.ndim != 2 or dense_vectors.shape[1] != embedding_dimensions:
+        raise ValueError("Chroma collection has inconsistent embedding dimensions.")
+
+    svd = TruncatedSVD(n_components=embedding_dimensions, random_state=seed)
+    reconstructed = svd.fit_transform(matrix)
+    reconstructed = Normalizer(copy=False).fit_transform(reconstructed).astype(
+        np.float32
+    )
+    verification_rows = min(20, len(catalog))
+    max_embedding_difference = float(np.max(np.abs(
+        reconstructed[:verification_rows] - dense_vectors[:verification_rows]
+    )))
+    if max_embedding_difference > 1e-4:
+        raise ValueError(
+            "Reconstructed SVD embeddings do not match Chroma's stored vectors; "
+            "the query encoder or catalog may be from a different build."
+        )
+
+    row_id_to_position = {
+        row_id: position for position, row_id in enumerate(catalog_ids)
+    }
+    query_positions = []
+    query_titles = []
+    for query in query_details:
+        query_id = str(query["query_row_id"])
+        if query_id not in row_id_to_position:
+            raise ValueError(f"Query book {query_id} is missing from the catalog.")
+        query_positions.append(row_id_to_position[query_id])
+        query_titles.append(str(query["query_title"]))
+
+    query_tfidf = vectorizer.transform(query_titles)
+    query_embeddings = Normalizer(copy=False).fit_transform(
+        svd.transform(query_tfidf)
+    ).astype(np.float32)
+    neighbor_count = min(11, collection.count())
+    chroma_results = collection.query(
+        query_embeddings=query_embeddings.tolist(),
+        n_results=neighbor_count,
+        include=["distances"],
+    )
+    exact_scores = dense_vectors @ query_embeddings.T
+
+    metric_names = (
+        "precision@5",
+        "precision@10",
+        "recall@10",
+        "ndcg@10",
+    )
+    chroma_metrics = {name: [] for name in metric_names}
+    exact_metrics = {f"exact_dense_{name}": [] for name in metric_names}
+    ann_recalls = []
+    per_query = []
+    categories = catalog["categories"].fillna("").astype(str).str.lower()
+    eligible = (
+        catalog["title"].fillna("").str.strip().ne("")
+        & catalog["categories"].fillna("unknown").ne("unknown")
+    )
+
+    for query_index, (query, query_position) in enumerate(
+        zip(query_details, query_positions)
+    ):
+        query_id = catalog_ids[query_position]
+        query_category = (
+            str(catalog.iloc[query_position]["categories"])
+            .split(",")[0]
+            .strip()
+            .lower()
+        )
+        relevant = set(
+            catalog.loc[
+                eligible & categories.str.startswith(query_category),
+                "row_id",
+            ].astype(str)
+        )
+        relevant.discard(query_id)
+
+        chroma_ranked = [
+            str(row_id)
+            for row_id in chroma_results["ids"][query_index]
+            if str(row_id) != query_id
+        ][:10]
+        dense_query_scores = exact_scores[:, query_index].copy()
+        dense_query_scores[query_position] = -np.inf
+        exact_order = np.argsort(-dense_query_scores, kind="stable")[:10]
+        exact_ranked = [catalog_ids[position] for position in exact_order]
+
+        p5, _, _ = precision_recall_ndcg(relevant, chroma_ranked, 5)
+        p10, recall10, ndcg10 = precision_recall_ndcg(
+            relevant, chroma_ranked, 10
+        )
+        chroma_values = {
+            "precision@5": p5,
+            "precision@10": p10,
+            "recall@10": recall10,
+            "ndcg@10": ndcg10,
+        }
+        for name, value in chroma_values.items():
+            chroma_metrics[name].append(value)
+
+        exact_p5, _, _ = precision_recall_ndcg(relevant, exact_ranked, 5)
+        exact_p10, exact_recall10, exact_ndcg10 = precision_recall_ndcg(
+            relevant, exact_ranked, 10
+        )
+        exact_values = {
+            "exact_dense_precision@5": exact_p5,
+            "exact_dense_precision@10": exact_p10,
+            "exact_dense_recall@10": exact_recall10,
+            "exact_dense_ndcg@10": exact_ndcg10,
+        }
+        for name, value in exact_values.items():
+            exact_metrics[name].append(value)
+
+        ann_recall = (
+            len(set(chroma_ranked) & set(exact_ranked)) / len(exact_ranked)
+            if exact_ranked else 0.0
+        )
+        ann_recalls.append(ann_recall)
+
+        top10_results = []
+        for rank, row_id in enumerate(chroma_ranked, start=1):
+            result_position = row_id_to_position[row_id]
+            result_row = catalog.iloc[result_position]
+            top10_results.append({
+                "rank": rank,
+                "row_id": row_id,
+                "title": str(result_row["title"]),
+                "categories": str(result_row["categories"]),
+                "is_relevant": row_id in relevant,
+            })
+        per_query.append({
+            "query_row_id": query_id,
+            "query_title": str(catalog.iloc[query_position]["title"]),
+            "query_category": str(catalog.iloc[query_position]["categories"]),
+            "relevant_books": len(relevant),
+            **chroma_values,
+            **exact_values,
+            "ann_recall@10": ann_recall,
+            "top10_results": top10_results,
+        })
+
+    chroma_metrics["ann_recall@10"] = ann_recalls
+    metric_averages, metric_uncertainty = _summarize_query_metrics(
+        chroma_metrics, seed
+    )
+    exact_averages, exact_uncertainty = _summarize_query_metrics(
+        exact_metrics, seed
+    )
+    sparse_by_query = {
+        str(query["query_row_id"]): query for query in query_details
+    }
+    difference_values = {
+        "chroma_minus_sparse": {name: [] for name in metric_names},
+        "chroma_minus_exact_dense": {name: [] for name in metric_names},
+    }
+    for query in per_query:
+        sparse_query = sparse_by_query[query["query_row_id"]]
+        for name in metric_names:
+            difference_values["chroma_minus_sparse"][name].append(
+                query[name] - sparse_query[name]
+            )
+            difference_values["chroma_minus_exact_dense"][name].append(
+                query[name] - query[f"exact_dense_{name}"]
+            )
+
+    paired_differences = {}
+    for comparison, values in difference_values.items():
+        means, uncertainties = _summarize_query_metrics(values, seed)
+        paired_differences[comparison] = {
+            name: {
+                "mean_difference": means[name],
+                **uncertainties[name],
+            }
+            for name in metric_names
+        }
+    return {
+        "collection": collection.name,
+        "collection_count": int(collection.count()),
+        "catalog_rows": int(len(catalog)),
+        "catalog_ids_match": True,
+        "embedding_dimensions": int(embedding_dimensions),
+        "embedding_space": (
+            collection.metadata.get("hnsw:space", "l2")
+            if collection.metadata else "l2"
+        ),
+        "svd_random_state": int(seed),
+        "svd_explained_variance_ratio": float(
+            svd.explained_variance_ratio_.sum()
+        ),
+        "verified_embedding_rows": int(verification_rows),
+        "max_embedding_difference": max_embedding_difference,
+        "query_count": len(per_query),
+        "seed": int(seed),
+        "metrics": metric_averages,
+        "metric_uncertainty": metric_uncertainty,
+        "exact_dense_metrics": exact_averages,
+        "exact_dense_metric_uncertainty": exact_uncertainty,
+        "paired_differences": paired_differences,
+        "per_query": per_query,
     }
 
 

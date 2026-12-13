@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-app = ["gradio>=4"]
+app = ["gradio>=4", "chromadb>=1.0"]
 evaluation = ["matplotlib", "seaborn", "Pillow<13"]
 vector-db = ["chromadb>=1.0"]
 

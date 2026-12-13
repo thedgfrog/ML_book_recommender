@@ -65,6 +65,12 @@ py -m pip install -e ".[app]"
 py src\book_recommender\app.py
 ```
 
+The app uses the saved ChromaDB `books` collection for cosine recommendations.
+Create it first with `book-recommender build --with-chroma` if it is missing.
+The `app` extra installs both Gradio and ChromaDB; startup checks the collection
+against the catalog and its saved SVD query encoder before serving. If no
+encoder file exists yet, the app reconstructs and saves it on first startup.
+
 The app loads the built catalog and opens at `http://127.0.0.1:7860`. Stop it
 with `Ctrl+C`. Alternatively, run `book-recommender serve`.
 If port 7860 is already occupied, set a different port before launching:

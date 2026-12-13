@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 from scipy import sparse
@@ -9,7 +10,8 @@ from sklearn.preprocessing import Normalizer
 
 def build_chroma_vectors(tfidf_matrix, catalog: pd.DataFrame,
                          chroma_dir: Path, dimensions: int = 256,
-                         seed: int = 42) -> dict:
+                         seed: int = 42,
+                         encoder_path: Path | None = None) -> dict:
     try:
         import chromadb
     except ImportError as exc:
@@ -64,6 +66,14 @@ def build_chroma_vectors(tfidf_matrix, catalog: pd.DataFrame,
         existing.add(ids=ids, embeddings=embeddings,
                      documents=documents, metadatas=metadatas)
 
+    if existing.count() != len(catalog):
+        raise RuntimeError(
+            "Chroma collection row count does not match the catalog after build."
+        )
+    if encoder_path is not None:
+        encoder_path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(svd, encoder_path)
+
     return {
         "backend": "chromadb",
         "path": str(chroma_dir),
@@ -71,4 +81,5 @@ def build_chroma_vectors(tfidf_matrix, catalog: pd.DataFrame,
         "rows": existing.count(),
         "dimensions": dimensions,
         "explained_variance_ratio": float(svd.explained_variance_ratio_.sum()),
+        "encoder": str(encoder_path) if encoder_path is not None else None,
     }

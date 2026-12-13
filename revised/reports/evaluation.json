@@ -1110,5 +1110,169 @@
       ]
     },
     "interpretation": "These are unsupervised, lexicon-oriented polarity pseudo-labels. Silhouette and lexicon agreement are diagnostics, not accuracy against independently labeled ground truth."
+  },
+  "chroma_retrieval": {
+    "collection": "books",
+    "collection_count": 6548,
+    "catalog_rows": 6548,
+    "catalog_ids_match": true,
+    "embedding_dimensions": 256,
+    "embedding_space": "cosine",
+    "svd_random_state": 42,
+    "svd_explained_variance_ratio": 0.19546272334119727,
+    "verified_embedding_rows": 20,
+    "max_embedding_difference": 2.9802322387695312e-08,
+    "query_count": 571,
+    "seed": 42,
+    "metrics": {
+      "precision@5": 0.329246935201401,
+      "precision@10": 0.3280210157618214,
+      "recall@10": 0.015160961721002158,
+      "ndcg@10": 0.33344702164592,
+      "ann_recall@10": 0.926970227670753
+    },
+    "metric_uncertainty": {
+      "precision@5": {
+        "std": 0.34279955828682623,
+        "bootstrap_95_ci": [
+          0.30122591943957966,
+          0.35761821366024515
+        ]
+      },
+      "precision@10": {
+        "std": 0.31598263262237436,
+        "bootstrap_95_ci": [
+          0.3022723292469352,
+          0.3537740805604203
+        ]
+      },
+      "recall@10": {
+        "std": 0.0612831661918126,
+        "bootstrap_95_ci": [
+          0.010378508696723007,
+          0.02072952806346311
+        ]
+      },
+      "ndcg@10": {
+        "std": 0.3222452131028626,
+        "bootstrap_95_ci": [
+          0.3071901267395079,
+          0.3598246301920822
+        ]
+      },
+      "ann_recall@10": {
+        "std": 0.24331287522941364,
+        "bootstrap_95_ci": [
+          0.9052451838879159,
+          0.9460639229422068
+        ]
+      }
+    },
+    "exact_dense_metrics": {
+      "exact_dense_precision@5": 0.32714535901926445,
+      "exact_dense_precision@10": 0.31436077057793343,
+      "exact_dense_recall@10": 0.015116833819300384,
+      "exact_dense_ndcg@10": 0.3257417451814109
+    },
+    "exact_dense_metric_uncertainty": {
+      "exact_dense_precision@5": {
+        "std": 0.34256321464317957,
+        "bootstrap_95_ci": [
+          0.2994658493870403,
+          0.3558669001751314
+        ]
+      },
+      "exact_dense_precision@10": {
+        "std": 0.31355975865507074,
+        "bootstrap_95_ci": [
+          0.2894877408056042,
+          0.3383581436077058
+        ]
+      },
+      "exact_dense_recall@10": {
+        "std": 0.06127623531042473,
+        "bootstrap_95_ci": [
+          0.010346119262344966,
+          0.020660146188586904
+        ]
+      },
+      "exact_dense_ndcg@10": {
+        "std": 0.3203005534260573,
+        "bootstrap_95_ci": [
+          0.2995021467759618,
+          0.35164538318119815
+        ]
+      }
+    },
+    "paired_differences": {
+      "chroma_minus_sparse": {
+        "precision@5": {
+          "mean_difference": 0.037828371278458846,
+          "std": 0.25236741240259447,
+          "bootstrap_95_ci": [
+            0.017863397548161124,
+            0.059203152364273204
+          ]
+        },
+        "precision@10": {
+          "mean_difference": 0.06935201401050789,
+          "std": 0.21922375113505863,
+          "bootstrap_95_ci": [
+            0.05148423817863398,
+            0.08739929947460597
+          ]
+        },
+        "recall@10": {
+          "mean_difference": 0.0060216990411286996,
+          "std": 0.0357170503046663,
+          "bootstrap_95_ci": [
+            0.0033903839201875163,
+            0.009461154766776857
+          ]
+        },
+        "ndcg@10": {
+          "mean_difference": 0.06016367541968301,
+          "std": 0.21837119189954451,
+          "bootstrap_95_ci": [
+            0.04235964673104291,
+            0.07784856615184568
+          ]
+        }
+      },
+      "chroma_minus_exact_dense": {
+        "precision@5": {
+          "mean_difference": 0.0021015761821366026,
+          "std": 0.023600405459698538,
+          "bootstrap_95_ci": [
+            0.0003502626970227671,
+            0.003852889667250438
+          ]
+        },
+        "precision@10": {
+          "mean_difference": 0.013660245183887915,
+          "std": 0.05824103104756678,
+          "bootstrap_95_ci": [
+            0.009281961471103325,
+            0.01821366024518389
+          ]
+        },
+        "recall@10": {
+          "mean_difference": 4.412790170177259e-05,
+          "std": 0.0020373951604080037,
+          "bootstrap_95_ci": [
+            -0.00015246305948694164,
+            0.0001837802383842971
+          ]
+        },
+        "ndcg@10": {
+          "mean_difference": 0.007705276464509106,
+          "std": 0.03100185323025927,
+          "bootstrap_95_ci": [
+            0.005186370798457445,
+            0.010287464946292154
+          ]
+        }
+      }
+    }
   }
 }

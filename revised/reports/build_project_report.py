@@ -89,7 +89,6 @@ cells.append(code(
 
 cells.append(markdown("## Data Integration"))
 cells.append(markdown(
-    "The revised pipeline uses the raw CSV as the sole offline source. "
     "It trains K-Means K=8 from cleaned book descriptions, then applies the "
     "user-approved mapping to four UI groups. Saved legacy K=4 assignments are "
     "retained only for comparison. Legacy emotion outputs are not treated as "
@@ -212,9 +211,9 @@ cells.append(markdown(
     "The retrieval baseline combines title, subtitle, authors, categories, and "
     "description into one search text. TF-IDF uses English stop words, 1–2 grams, "
     "document-frequency limits, sublinear term frequency, and a maximum of 20,000 features.\n\n"
-    "The sparse matrix is exact and reproducible and is the default search "
-    "backend. An optional ChromaDB build persists reduced-dimension vectors "
-    "with the approved cluster/group metadata."
+    "The sparse matrix is retained as the exact retrieval baseline and as input "
+    "to the SVD query encoder. The app searches the persisted 256-dimensional "
+    "ChromaDB vectors with cosine distance and the approved cluster/group metadata."
 ))
 cells.append(code(
     "feature_summary = pd.DataFrame([\n"
@@ -233,7 +232,7 @@ cells.append(code(
 cells.append(markdown("## Experiment"))
 cells.append(markdown(
     "### 1. Retrieval experiment\n\n"
-    "The retrieval model is cosine similarity over sparse TF-IDF vectors. "
+    "The baseline retrieval model is cosine similarity over sparse TF-IDF vectors. "
     "For proxy evaluation, a sampled book is used as the query title and books "
     "with matching category prefixes are treated as relevant. These are "
     "category-overlap proxies, not human relevance judgments. The confidence "
@@ -293,6 +292,85 @@ cells.append(code(
     "plt.tight_layout()\n"
     "plt.show()"
 ))
+cells.append(markdown(
+    "### 1.1 ChromaDB retrieval quality\n\n"
+    "ChromaDB is compared using the same query books and category-overlap "
+    "relevance proxy as the sparse TF-IDF baseline. Its stored vectors are "
+    "256-dimensional normalized SVD projections of the same TF-IDF features. "
+    "The exact dense cosine result is a control for the dimensionality reduction; "
+    "Chroma HNSW versus exact dense isolates the approximate-index effect. "
+    "These remain proxy-quality metrics, not human relevance judgments. The "
+    "app now queries this validated stored collection. Its deterministic SVD "
+    "query encoder is saved as `artifacts/chroma_svd.joblib`; if missing, the "
+    "app reconstructs and caches it on first startup."
+))
+cells.append(code(
+    "if 'chroma_retrieval' in evaluation:\n"
+    "    chroma = evaluation['chroma_retrieval']\n"
+    "    comparison_rows = []\n"
+    "    for key, label in metric_labels.items():\n"
+    "        exact_key = f'exact_dense_{key}'\n"
+    "        comparison_rows.append({\n"
+    "            'Metric': label,\n"
+    "            'Sparse TF-IDF exact': retrieval[key],\n"
+    "            'Dense SVD exact (256D)': chroma['exact_dense_metrics'][exact_key],\n"
+    "            'ChromaDB HNSW': chroma['metrics'][key],\n"
+    "            'Sparse 95% CI': tuple(retrieval['metric_uncertainty'][key]['bootstrap_95_ci']),\n"
+    "            'Dense exact 95% CI': tuple(chroma['exact_dense_metric_uncertainty'][exact_key]['bootstrap_95_ci']),\n"
+    "            'Chroma 95% CI': tuple(chroma['metric_uncertainty'][key]['bootstrap_95_ci']),\n"
+    "        })\n"
+    "    chroma_comparison = pd.DataFrame(comparison_rows)\n"
+    "    display(chroma_comparison)\n"
+    "    paired_difference_rows = []\n"
+    "    comparison_labels = {\n"
+    "        'chroma_minus_sparse': 'Chroma HNSW minus sparse TF-IDF',\n"
+    "        'chroma_minus_exact_dense': 'Chroma HNSW minus exact dense SVD',\n"
+    "    }\n"
+    "    for comparison, comparison_label in comparison_labels.items():\n"
+    "        for key, label in metric_labels.items():\n"
+    "            result = chroma['paired_differences'][comparison][key]\n"
+    "            paired_difference_rows.append({\n"
+    "                'Comparison': comparison_label,\n"
+    "                'Metric': label,\n"
+    "                'Mean paired difference': result['mean_difference'],\n"
+    "                'Paired bootstrap 95% CI': tuple(result['bootstrap_95_ci']),\n"
+    "            })\n"
+    "    paired_difference_table = pd.DataFrame(paired_difference_rows)\n"
+    "    display(paired_difference_table)\n"
+    "    chroma_quality_table = pd.DataFrame([\n"
+    "        {'Check': 'Stored Chroma rows', 'Value': chroma['collection_count']},\n"
+    "        {'Check': 'Processed catalog rows', 'Value': chroma['catalog_rows']},\n"
+    "        {'Check': 'All catalog IDs match', 'Value': chroma['catalog_ids_match']},\n"
+    "        {'Check': 'Embedding dimensions', 'Value': chroma['embedding_dimensions']},\n"
+    "        {'Check': 'Cosine space', 'Value': chroma['embedding_space']},\n"
+    "        {'Check': 'Queries evaluated', 'Value': chroma['query_count']},\n"
+    "        {'Check': 'SVD variance explained', 'Value': chroma['svd_explained_variance_ratio']},\n"
+    "        {'Check': 'Max stored-vector reconstruction difference (20 rows)', 'Value': chroma['max_embedding_difference']},\n"
+    "        {'Check': 'HNSW neighbor recall@10 vs exact dense', 'Value': chroma['metrics']['ann_recall@10']},\n"
+    "    ])\n"
+    "    display(chroma_quality_table)\n"
+    "    chroma_metrics_by_query = pd.read_csv(REPORTS_DIR / 'chroma_query_metrics.csv')\n"
+    "    chroma_results_by_query = pd.read_csv(REPORTS_DIR / 'chroma_top10_results.csv')\n"
+    "    print('Per-query Chroma metrics and ranked results are exported as CSV.')\n"
+    "    display(chroma_metrics_by_query.head(10))\n"
+    "    display(chroma_results_by_query.head(20))\n"
+    "else:\n"
+    "    print('ChromaDB quality was not evaluated. Run evaluate with --with-chroma.')"
+))
+cells.append(code(
+    "if 'chroma_retrieval' in evaluation:\n"
+    "    plot_table = chroma_comparison.set_index('Metric')[\n"
+    "        ['Sparse TF-IDF exact', 'Dense SVD exact (256D)', 'ChromaDB HNSW']\n"
+    "    ]\n"
+    "    plot_table.plot(kind='bar', figsize=(11, 6), color=['#4C78A8', '#F28E2B', '#59A14F'])\n"
+    "    plt.ylim(0, 1)\n"
+    "    plt.ylabel('Metric value')\n"
+    "    plt.title('Sparse Retrieval vs Dense SVD vs ChromaDB HNSW')\n"
+    "    plt.xticks(rotation=0)\n"
+    "    plt.tight_layout()\n"
+    "    plt.savefig(REPORTS_DIR / 'chroma_retrieval_quality.png', dpi=180, bbox_inches='tight')\n"
+    "    plt.show()"
+))
 
 cells.append(markdown(
     "### 2. Clustering experiment\n\n"
@@ -300,7 +378,7 @@ cells.append(markdown(
     "clustering. The requested target is K-Means `K=8`, followed by consolidating "
     "the eight clusters into the four user-approved groups. Evidence includes "
     "top description terms, representative books, and overlap with the legacy K=4 "
-    "pseudo-labels; legacy overlap is not treated as ground truth."
+    "pseudo-labels."
 ))
 cells.append(code(
     "clustering = evaluation['clustering']\n"
@@ -543,7 +621,8 @@ cells.append(markdown(
     "**Key results:**\n\n"
     "- The revised catalog contains 6,548 records after cleaning.\n"
     "- Raw and processed ISBN-13 values have no duplicates.\n"
-    "- Proxy Precision@5 is 0.2914 and NDCG@10 is 0.2733.\n"
+    "- Sparse TF-IDF proxy baseline Precision@5 is 0.2914 and NDCG@10 is 0.2733.\n"
+    "- On the same 571 category-proxy queries, saved Chroma HNSW scores Precision@5 0.3292, Precision@10 0.3280, Recall@10 0.0152, and NDCG@10 0.3334; this is not human relevance validation.\n"
     "- K-Means K=8 labels are persisted in the catalog and mapped to the four user-approved groups used by the UI and CLI.\n"
     "- Existing legacy group overlaps and representative books are supporting evidence, not ground-truth labels.\n"
     "- The processed catalog now stores VADER scores and Spherical K-Means K=2 polarity pseudo-labels for all valid descriptions.\n"
@@ -556,12 +635,13 @@ cells.append(markdown("## Conclusions"))
 cells.append(markdown(
     "**Conclusions:**\n\n"
     "1. Sparse TF-IDF cosine retrieval is reproducible and suitable as the baseline.\n"
-    "2. The legacy dense `.npy`/ChromaDB artifacts should not be treated as source of truth until rebuilt from versioned data.\n"
+    "2. The saved Chroma collection was integrity-checked against the current 6,548-row catalog and is now the app's retrieval backend; rebuild it when its source catalog or embedding pipeline changes.\n"
     "3. The requested clustering design is K-Means K=8, with the eight clusters consolidated into the four user-approved groups.\n"
     "4. Cluster separation remains weak, so the mapped groups are search filters rather than verified genre labels.\n"
     "5. Lexicon-supported Positive/Negative polarity is a description-level pseudo-label, not a reader-emotion ground truth.\n"
     "6. Collect independent human-labeled sentiment examples before claiming accuracy, precision, recall, or F1 for polarity.\n"
-    "7. Before production deployment, collect labeled relevance queries and evaluate Precision@K, Recall@K, NDCG@K, and user satisfaction.\n"
+    "7. Chroma HNSW outperforms the sparse baseline on this category-prefix proxy and now powers the app; validate with human relevance judgments before treating this as better user-facing recommendations.\n"
+    "8. Before production deployment, collect labeled relevance queries and evaluate Precision@K, Recall@K, NDCG@K, and user satisfaction.\n"
 ))
 
 cells.append(markdown(
@@ -589,6 +669,13 @@ cells.append(code(
     "sentiment_table.to_csv(appendix_dir / 'sentiment_cluster_summary.csv', index=False)\n"
     "pd.Series(sentiment['lexicon_polarity_counts'], name='books').rename_axis(\n"
     "    'vader_only_class').to_csv(appendix_dir / 'vader_only_class_counts.csv')\n"
+    "if 'chroma_retrieval' in evaluation:\n"
+    "    chroma_comparison.to_csv(appendix_dir / 'chroma_retrieval_comparison.csv', index=False)\n"
+    "    paired_difference_table.to_csv(appendix_dir / 'chroma_paired_differences.csv', index=False)\n"
+    "    chroma_quality_table.to_csv(appendix_dir / 'chroma_index_quality.csv', index=False)\n"
+    "    chroma_metrics_by_query.to_csv(appendix_dir / 'chroma_query_metrics.csv', index=False)\n"
+    "    chroma_results_by_query.to_csv(appendix_dir / 'chroma_top10_results.csv', index=False)\n"
+    "    plot_table.to_csv(appendix_dir / 'chroma_retrieval_chart_data.csv')\n"
     "print('Evidence tables saved to:', appendix_dir)"
 ))
 
@@ -598,13 +685,228 @@ cells.append(markdown(
     "```powershell\n"
     "book-recommender build\n"
     "book-recommender evaluate --sample-size 600\n"
+    "book-recommender evaluate --sample-size 600 --with-chroma\n"
     "python revised/reports/build_project_report.py\n"
     "book-recommender search \"detective solving crimes in London\" --k 10\n"
     "book-recommender search \"a hopeful story\" --k 10 --sentiment-polarity Positive\n"
     "```"
 ))
 
-nb["cells"] = cells
+code_guidance = [
+    (
+        "Initialize the notebook environment and discover the project root.",
+        "The report paths are resolved from the current folder or its ancestors; "
+        "the cell raises an error if the expected source data and evaluation files are absent.",
+        "Imports the analysis libraries, configures plots, adds the revised source "
+        "directory to Python's import path, and locates the project folders.",
+        "The next cell loads the raw source and processed catalog so their sizes and records can be compared.",
+    ),
+    (
+        "Load the raw and processed book catalogs and inspect their dimensions and sample records.",
+        "The raw catalog has 6,810 rows and 12 columns; the processed catalog has 6,548 rows.",
+        "Uses pandas to read the two CSV files and displays their shapes and a raw-record preview.",
+        "The next cell examines column types, null counts, and numerical summaries before cleaning evidence is reviewed.",
+    ),
+    (
+        "Inspect the raw schema and summarize numerical fields.",
+        "The output reports data types and non-null counts for all 12 source fields, followed by descriptive statistics for numeric columns.",
+        "Uses DataFrame.info() and describe() to expose data completeness, ranges, quartiles, and possible scale differences.",
+        "The next cell reconciles missing data and row removal against the processed catalog.",
+    ),
+    (
+        "Quantify missing values and verify the cleaning funnel against the saved catalog.",
+        "The funnel reconciles 6,810 raw rows to 6,548 processed rows; the report records 262 removed rows and no duplicate ISBN-13 values.",
+        "Counts missingness and reconstructs the documented ISBN, title, and description filters; it raises an error if valid-description rows do not match the processed catalog.",
+        "The next cell visualizes the largest raw missing-value counts, highlighting why some fields are unsuitable as mandatory filters.",
+    ),
+    (
+        "Plot the most incomplete raw fields.",
+        "Subtitle has the largest missing count (4,429); the chart also makes other missing fields, including descriptions, easy to compare.",
+        "Sorts raw null counts and draws the 12 largest as a bar chart; this is a descriptive quality check, not an imputation step.",
+        "The next cell summarizes numerical metadata before its distributions are plotted.",
+    ),
+    (
+        "Calculate descriptive statistics for available numerical metadata.",
+        "The output provides counts, means, standard deviations, quartiles, and ranges for publication year, rating, page count, and rating count where present.",
+        "Selects only numerical fields found in the raw data and calls describe(); no predictive model is fit here.",
+        "The next cell plots these variables so skew and concentration can be assessed visually.",
+    ),
+    (
+        "Visualize the distributions of key numerical catalog fields.",
+        "The four panels show the shape and concentration of publication years, ratings, page counts, and rating counts; use the adjacent summary table for exact quantiles.",
+        "Draws one histogram per available numeric field and labels each panel; the plots are exploratory rather than inferential.",
+        "The next cell counts the most frequent raw categories.",
+    ),
+    (
+        "Count the 15 most common raw category labels.",
+        "Fiction is the most frequent raw label, with 2,588 records; the table preserves the exact counts for the remaining top labels.",
+        "Normalizes missing category text to 'unknown', computes value counts, and selects the 15 largest categories.",
+        "The next cell renders those counts as a ranked horizontal bar chart.",
+    ),
+    (
+        "Plot the most common raw categories.",
+        "The chart makes the dominance of Fiction and the long tail of less frequent category labels visible.",
+        "Sorts the top-category counts for horizontal plotting; bar length represents book count.",
+        "The next cell checks how the revised catalog is distributed across the four K=8-derived groups.",
+    ),
+    (
+        "Summarize how many processed books belong to each approved four-group label.",
+        "All 6,548 processed books have a saved group assignment; Romance, Drama & Life Fiction is the largest group at 3,154 books.",
+        "Counts the processed catalog's mapped labels and reports any Unassigned rows separately.",
+        "The next cell visualizes the same group counts for quick comparison.",
+    ),
+    (
+        "Plot the sizes of the four approved book groups.",
+        "The chart shows the group-size imbalance; it describes catalog composition and does not indicate classification accuracy.",
+        "Removes the Unassigned category from the plotted series and orders groups by count.",
+        "The next cell documents the text representation used for retrieval.",
+    ),
+    (
+        "Document the baseline text features and retrieval configuration.",
+        "The table records the combined title/metadata/description text, TF-IDF settings, cosine similarity, and VADER feature design.",
+        "Builds a compact configuration table from the report's stated pipeline settings; it does not refit the vectorizer.",
+        "The next cell loads measured retrieval results and displays the sparse TF-IDF baseline metrics.",
+    ),
+    (
+        "Load the retrieval evaluation and summarize the sparse TF-IDF baseline.",
+        "Of 600 requested queries, 571 were evaluable; Precision@5 is 0.2914, Precision@10 is 0.2587, Recall@10 is 0.0091, and NDCG@10 is 0.2733.",
+        "Reads saved evaluation JSON, presents per-query bootstrap 95% confidence intervals, and reports the category-prefix proxy definition.",
+        "The next cell opens query-level scores and ranked books so the aggregate metrics can be audited.",
+    ),
+    (
+        "Inspect individual retrieval queries and their ranked results.",
+        "The exports contain 571 per-query metric rows and up to 5,710 ranked top-10 result rows, with relevance flags for auditing.",
+        "Loads the two saved CSVs and displays representative rows; relevance means category-prefix overlap, not human judgment.",
+        "The next cell plots the aggregate sparse-baseline metrics and their confidence intervals.",
+    ),
+    (
+        "Plot sparse-baseline retrieval metrics with uncertainty intervals.",
+        "The figure compares Precision@5, Precision@10, Recall@10, and NDCG@10; the intervals show query-sample uncertainty, not human-label uncertainty.",
+        "Draws means from the saved evaluation and asymmetric error bars from the bootstrap 95% confidence bounds.",
+        "The next cell compares the sparse baseline with exact dense SVD and the saved Chroma HNSW index.",
+    ),
+    (
+        "Compare three retrieval backends and validate the saved Chroma collection.",
+        "On the same 571 queries, Chroma HNSW scores 0.3292 Precision@5, 0.3280 Precision@10, 0.0152 Recall@10, and 0.3334 NDCG@10. The collection has 6,548 matching IDs, 256 dimensions, and 0.9270 top-10 neighbor recall against exact dense cosine.",
+        "Displays paired metric differences and bootstrap intervals, checks stored collection properties and reconstructed-vector agreement, then shows query-level Chroma evidence.",
+        "The next cell visualizes the three-way metric comparison; interpret proxy improvements cautiously because category prefixes are not user relevance labels.",
+    ),
+    (
+        "Visualize sparse, exact-dense, and Chroma retrieval scores side by side.",
+        "The grouped bars show how the three backends compare on the same four category-proxy metrics; this figure is descriptive and does not establish user satisfaction.",
+        "Plots the comparison table produced by the previous cell using the same metric scale.",
+        "The next cell loads clustering metrics, LSA dimensions, and fitting settings.",
+    ),
+    (
+        "Load clustering results and report LSA shape, variance, and model settings.",
+        "The clustering representation has shape 6,548 by 100 and explains 9.36% of TF-IDF variance; the table lists tested K values and reproducibility settings.",
+        "Reads saved clustering metrics and settings from evaluation JSON and combines model scores with the elbow data.",
+        "The next cell plots silhouette and inertia so cluster-separation evidence and the elbow trend can be compared.",
+    ),
+    (
+        "Plot cosine silhouette and K-Means inertia across candidate K values.",
+        "K=8 has the highest tested cosine silhouette (0.0499), but values remain close to zero and the inertia curve does not establish a unique elbow.",
+        "Plots saved silhouette scores and inertia against K; higher silhouette is preferable, while inertia normally decreases as K increases.",
+        "The next cell examines K=8 cluster sizes, frequent terms, representative books, and the proposed group mapping.",
+    ),
+    (
+        "Review the eight clusters and their evidence for the approved four-group mapping.",
+        "The table places cluster sizes, top description terms, representative books, legacy-label overlap, and mapping rationale together for review.",
+        "Transforms nested evaluation data into readable columns; the legacy K=4 comparison is reference evidence only.",
+        "The next cell lists top word-appearance counts for each cluster before the 8-to-4 consolidation.",
+    ),
+    (
+        "Prepare a compact table of frequent words and cluster interpretation evidence.",
+        "The output lists each cluster's size, leading word counts, representative titles, legacy overlap, and proposed four-group label.",
+        "Formats saved per-cluster analysis fields into readable table columns while retaining mapping rationale and reference-only labels.",
+        "The next cell expands the word counts into ranked rows and creates one frequency chart per cluster.",
+    ),
+    (
+        "Display ranked word-appearance counts and eight cluster-specific frequency charts.",
+        "The table and panels expose the ten most frequent description terms in each cluster before groups are consolidated; counts are token appearances, not distinct books.",
+        "Uses saved CountVectorizer-based raw counts, removes stopwords as documented, and plots each cluster independently for comparison.",
+        "The next cell combines the reviewed cluster labels into four groups and reports the resulting book totals.",
+    ),
+    (
+        "Summarize the approved cluster-to-group mapping and group sizes.",
+        "The mapping combines clusters 0 and 3 into Romance (3,154 books), 1 and 6 into Non-Fiction (1,804), 2 and 5 into Mystery/YA (828), and 4 and 7 into Classics/Historical (762).",
+        "Groups cluster-analysis records by approved label, sums book counts, and lists the contributing K=8 cluster IDs.",
+        "The next cell compares the new cluster assignments with saved legacy K=4 labels as a non-ground-truth reference.",
+    ),
+    (
+        "Compare K=8 assignments with legacy K=4 labels.",
+        "The cross-tabulation shows where assignments overlap or diverge; it is diagnostic because legacy labels are not verified genre truth and may have drifted between runs.",
+        "Builds a raw cluster-by-legacy-label count table and annotates the heatmap with book counts.",
+        "The next cell plots the approved four-group sizes without using legacy labels.",
+    ),
+    (
+        "Plot final book counts for the approved four-group taxonomy.",
+        "The bar chart summarizes the final group-size distribution; the largest group is Romance, Drama & Life Fiction.",
+        "Aggregates K=8 cluster sizes by their approved four-group label and orders the bars by total books.",
+        "The next cell evaluates the VADER-informed spherical K-Means polarity outputs and their limitations.",
+    ),
+    (
+        "Summarize VADER and spherical K-Means polarity diagnostics.",
+        "The catalog has 4,145 Positive and 2,403 Negative spherical-cluster assignments. Combined-space silhouette is 0.3263; VADER agreement is 1.0000 on non-neutral rows, but it is not independent validation.",
+        "Reads saved diagnostics and prints the feature/clustering method; the lexicon is part of the clustering features and orients cluster names.",
+        "The next cell inspects per-cluster compound-score distributions and lexicon class shares.",
+    ),
+    (
+        "Inspect sentiment composition and VADER statistics by spherical cluster.",
+        "The table reports book counts, mean/median compound scores, and Positive/Negative/Neutral lexicon shares for each cluster.",
+        "Selects the saved per-cluster diagnostics; these are descriptive measures, not accuracy or F1 against human labels.",
+        "The next cell counts VADER-only Positive, Negative, and Neutral classes independently of the binary cluster labels.",
+    ),
+    (
+        "Count the independent VADER-only polarity classes.",
+        "VADER-only scores label 3,479 descriptions Positive, 2,254 Negative, and 815 Neutral; neutral rows are still assigned to one of the two spherical clusters.",
+        "Converts saved lexicon class counts into a labeled table for direct comparison with binary cluster counts.",
+        "The next cell visualizes both the binary cluster counts and VADER compound-score distributions.",
+    ),
+    (
+        "Plot polarity cluster counts and compound-score distributions.",
+        "The left panel shows the Positive/Negative cluster balance; the right panel shows VADER compound scores by cluster with the ±0.05 neutral thresholds.",
+        "Combines a count bar chart with a boxplot over saved compound scores; thresholds are reference lines, not class-accuracy boundaries.",
+        "The next cell inspects representative extreme descriptions to identify cases that deserve human review.",
+    ),
+    (
+        "Review example descriptions at the polarity extremes.",
+        "The output provides example titles, assigned polarity, VADER compound score, and description excerpts; examples illustrate model behavior but cannot validate it.",
+        "Displays saved representative examples selected by the evaluation pipeline for qualitative inspection.",
+        "The next cell writes the report's supporting numerical tables and query-level evidence to appendix CSV files.",
+    ),
+    (
+        "Export report tables and query evidence for independent review.",
+        "The appendix directory receives cleaning, retrieval, clustering, word-frequency, sentiment, and Chroma comparison CSVs; per-query rankings can be checked without rerunning the notebook.",
+        "Writes the displayed DataFrames and saved query evidence with pandas, preserving row-level evidence behind plots and conclusions.",
+        "The next markdown cell lists commands to reproduce the pipeline, evaluation, and report.",
+    ),
+]
+
+code_cells = [cell for cell in cells if cell["cell_type"] == "code"]
+if len(code_cells) != len(code_guidance):
+    raise ValueError(
+        f"Expected guidance for {len(code_cells)} code cells, "
+        f"found {len(code_guidance)} entries."
+    )
+
+explained_cells = []
+guidance_index = 0
+for cell in cells:
+    if cell["cell_type"] == "code":
+        objective, result, method, next_step = code_guidance[guidance_index]
+        explained_cells.append(markdown(f"**Cell objective:** {objective}"))
+        explained_cells.append(cell)
+        explained_cells.append(markdown(
+            f"**Result:** {result}\n\n"
+            f"**Method:** {method}\n\n"
+            f"**Next:** {next_step}"
+        ))
+        guidance_index += 1
+    else:
+        explained_cells.append(cell)
+
+nb["cells"] = explained_cells
 NOTEBOOK_PATH.parent.mkdir(parents=True, exist_ok=True)
 nbf.write(nb, NOTEBOOK_PATH)
 print(NOTEBOOK_PATH)

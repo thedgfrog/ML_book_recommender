@@ -76,6 +76,8 @@ validation.
 
 | Metric | Result |
 |---|---:|
+| Metric | Sparse TF-IDF exact |
+|---|---:|
 | Precision@5 | 0.2914 |
 | Precision@10 | 0.2587 |
 | Recall@10 | 0.0091 |
@@ -85,6 +87,57 @@ Supporting CSVs:
 
 - `retrieval_query_metrics.csv`
 - `retrieval_top10_results.csv`
+
+## Existing ChromaDB retrieval quality
+
+The existing `books` collection was evaluated without rebuilding it, using the
+same 571 eligible queries and category-prefix relevance proxy as the sparse
+baseline. It contains all 6,548 catalog IDs, uses 256-dimensional cosine
+embeddings, and the deterministic SVD reconstruction matched 20 sampled stored
+vectors within `2.98e-8` maximum absolute difference. The SVD representation
+explains 19.55% of the TF-IDF variance.
+
+| Metric | Sparse TF-IDF exact | Exact dense SVD (256D) | Chroma HNSW |
+|---|---:|---:|---:|
+| Precision@5 | 0.2914 | 0.3271 | 0.3292 |
+| Precision@10 | 0.2587 | 0.3144 | 0.3280 |
+| Recall@10 | 0.0091 | 0.0151 | 0.0152 |
+| NDCG@10 | 0.2733 | 0.3257 | 0.3334 |
+
+Paired bootstrap 95% confidence intervals for the difference between Chroma
+HNSW and the sparse baseline were positive for all four metrics:
+
+| Difference (Chroma HNSW - sparse) | Mean difference | Paired bootstrap 95% CI |
+|---|---:|---:|
+| Precision@5 | 0.0378 | [0.0179, 0.0592] |
+| Precision@10 | 0.0694 | [0.0515, 0.0874] |
+| Recall@10 | 0.0060 | [0.0034, 0.0095] |
+| NDCG@10 | 0.0602 | [0.0424, 0.0778] |
+
+The exact dense control helps separate the SVD representation from the HNSW
+index. Relative to exact dense SVD, HNSW's paired differences were +0.0021
+(95% CI [0.0004, 0.0039]) for Precision@5, +0.0137 ([0.0093, 0.0182]) for
+Precision@10, +0.00004 ([-0.00015, 0.00018]) for Recall@10, and +0.0077
+([0.0052, 0.0103]) for NDCG@10. Its top-10 neighbor recall against exact dense
+cosine was 0.9270.
+
+These are paired intervals over this sampled query set, not human relevance
+judgments. The benchmark defines relevance by shared category prefix, so the
+small HNSW-vs-exact metric differences only describe this proxy; they do not
+establish better recommendations or user satisfaction. The app now uses this
+validated Chroma collection for cosine recommendations. The deterministic SVD
+query encoder is saved as `artifacts/chroma_svd.joblib`; if missing, the app
+reconstructs and saves it on first startup. It verifies collection IDs,
+dimensions, cosine space, and sampled stored vectors. The command-line `search`
+command continues to use sparse TF-IDF.
+
+Additional audit files:
+
+- `chroma_query_metrics.csv`
+- `chroma_top10_results.csv`
+- `appendix/chroma_retrieval_comparison.csv`
+- `appendix/chroma_paired_differences.csv`
+- `appendix/chroma_index_quality.csv`
 
 ## Clustering evaluation
 
@@ -177,6 +230,15 @@ sentiment metadata to:
 `revised/artifacts/chroma/chroma.sqlite3`
 
 Collection: `books`; embedding dimensions: 256
+
+The app's `.[app]` extra installs ChromaDB. Start the app only after the
+collection exists; if it is missing, create it with the build command above.
+
+To evaluate the already-saved collection without rebuilding it:
+
+```powershell
+book-recommender evaluate --sample-size 600 --with-chroma
+```
 
 ## Visuals
 

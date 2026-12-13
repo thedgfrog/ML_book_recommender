@@ -1,0 +1,10 @@
+Check,Value
+Stored Chroma rows,6548
+Processed catalog rows,6548
+All catalog IDs match,True
+Embedding dimensions,256
+Cosine space,cosine
+Queries evaluated,571
+SVD variance explained,0.19546272334119727
+Max stored-vector reconstruction difference (20 rows),2.9802322387695312e-08
+HNSW neighbor recall@10 vs exact dense,0.926970227670753

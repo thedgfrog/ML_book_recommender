@@ -9,6 +9,7 @@ from .pipeline import build
 from .retrieval import BookRetriever
 from .evaluation import (
     evaluate_clustering,
+    evaluate_chroma_retrieval,
     evaluate_data,
     evaluate_retrieval,
     evaluate_sentiment,
@@ -41,6 +42,11 @@ def main(argv=None) -> int:
 
     evaluate = sub.add_parser("evaluate")
     evaluate.add_argument("--sample-size", type=int, default=600)
+    evaluate.add_argument(
+        "--with-chroma",
+        action="store_true",
+        help="Evaluate the existing ChromaDB collection against the sparse baseline.",
+    )
 
     serve = sub.add_parser("serve")
     serve.add_argument("--host", default="127.0.0.1")
@@ -78,6 +84,15 @@ def main(argv=None) -> int:
             sample_size=args.sample_size,
         )
         query_details = retrieval.pop("per_query")
+        chroma_report = None
+        if args.with_chroma:
+            chroma_report = evaluate_chroma_retrieval(
+                retriever.catalog,
+                retriever.vectorizer,
+                retriever.matrix,
+                config.chroma_dir,
+                query_details,
+            )
         clustering = evaluate_clustering(retriever.catalog)
         sentiment = evaluate_sentiment(retriever.catalog)
         data = evaluate_data(config.raw_csv, config.catalog_csv)
@@ -87,6 +102,10 @@ def main(argv=None) -> int:
             "clustering": clustering,
             "sentiment": sentiment,
         }
+        chroma_query_details = []
+        if chroma_report is not None:
+            chroma_query_details = chroma_report.pop("per_query")
+            report["chroma_retrieval"] = chroma_report
         output_dir = config.project_root / "reports"
         output_dir.mkdir(parents=True, exist_ok=True)
         query_metrics = []
@@ -119,6 +138,37 @@ def main(argv=None) -> int:
             index=False,
             encoding="utf-8",
         )
+        if chroma_query_details:
+            chroma_query_metrics = []
+            chroma_query_results = []
+            for query in chroma_query_details:
+                chroma_query_metrics.append({
+                    key: value
+                    for key, value in query.items()
+                    if key != "top10_results"
+                })
+                for result in query["top10_results"]:
+                    chroma_query_results.append({
+                        "query_row_id": query["query_row_id"],
+                        "query_title": query["query_title"],
+                        "query_category": query["query_category"],
+                        "relevant_books": query["relevant_books"],
+                        "rank": result["rank"],
+                        "result_row_id": result["row_id"],
+                        "result_title": result["title"],
+                        "result_categories": result["categories"],
+                        "is_relevant": result["is_relevant"],
+                    })
+            pd.DataFrame(chroma_query_metrics).to_csv(
+                output_dir / "chroma_query_metrics.csv",
+                index=False,
+                encoding="utf-8",
+            )
+            pd.DataFrame(chroma_query_results).to_csv(
+                output_dir / "chroma_top10_results.csv",
+                index=False,
+                encoding="utf-8",
+            )
         (output_dir / "evaluation.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2),
             encoding="utf-8",

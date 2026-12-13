@@ -5,7 +5,7 @@ import os
 if __package__:
     from .config import default_config
     from .data import CLUSTER_CATEGORY_LABELS
-    from .retrieval import BookRetriever, Recommendation
+    from .retrieval import ChromaBookRetriever, Recommendation
     from .sentiment import SENTIMENT_POLARITIES
 else:
     import sys
@@ -14,7 +14,7 @@ else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from book_recommender.config import default_config
     from book_recommender.data import CLUSTER_CATEGORY_LABELS
-    from book_recommender.retrieval import BookRetriever, Recommendation
+    from book_recommender.retrieval import ChromaBookRetriever, Recommendation
     from book_recommender.sentiment import SENTIMENT_POLARITIES
 
 
@@ -183,8 +183,12 @@ def launch(config, host="127.0.0.1", port=7860):
     except ImportError as exc:
         raise RuntimeError("Install the app extra: pip install -e '.[app]'") from exc
 
-    retriever = BookRetriever.load(
-        config.catalog_csv, config.vectorizer_joblib, config.matrix_npz
+    retriever = ChromaBookRetriever.load(
+        config.catalog_csv,
+        config.vectorizer_joblib,
+        config.matrix_npz,
+        config.chroma_dir,
+        config.chroma_svd_joblib,
     )
     category_choices = ["all"] + [
         label for label in CLUSTER_CATEGORY_LABELS
@@ -232,7 +236,7 @@ def launch(config, host="127.0.0.1", port=7860):
     with gr.Blocks(title="Revised Book Recommender") as demo:
         gr.HTML(
             "<div class='bk-hero'><h1>📚 Book Recommender</h1>"
-            "<p>Tìm sách theo ý tưởng, nhóm sách và polarity cảm xúc; "
+            "<p>ChromaDB cosine search · Tìm theo ý tưởng, nhóm sách và polarity; "
             "chọn một kết quả để đọc mô tả đầy đủ.</p></div>"
         )
         gr.Markdown(

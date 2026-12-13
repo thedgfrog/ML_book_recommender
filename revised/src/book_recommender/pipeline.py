@@ -49,6 +49,9 @@ def build(config: Config, with_chroma: bool = False) -> dict:
     }
     if with_chroma:
         result["chroma"] = build_chroma_vectors(
-            matrix, catalog, config.chroma_dir
+            matrix,
+            catalog,
+            config.chroma_dir,
+            encoder_path=config.chroma_svd_joblib,
         )
     return result

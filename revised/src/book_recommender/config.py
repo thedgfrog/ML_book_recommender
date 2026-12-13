@@ -51,6 +51,10 @@ class Config:
     def chroma_dir(self) -> Path:
         return self.artifacts_dir / "chroma"
 
+    @property
+    def chroma_svd_joblib(self) -> Path:
+        return self.artifacts_dir / "chroma_svd.joblib"
+
 
 def default_config() -> Config:
     project_root = Path(__file__).resolve().parents[2]

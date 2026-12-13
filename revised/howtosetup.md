@@ -23,9 +23,9 @@ py -m pip install --upgrade pip
 py -m pip install -e ".[app,vector-db,evaluation]"
 ```
 
-The extras install Gradio for the UI, ChromaDB for persistent vector storage,
-and visualization packages for evaluation plots. To install only the core
-pipeline and UI, use `py -m pip install -e ".[app]"` instead.
+The extras install Gradio and ChromaDB for the app, plus visualization
+packages for evaluation plots. To install only the app requirements, use
+`py -m pip install -e ".[app]"` instead.
 
 Download the VADER lexicon once into NLTK's data directory:
 
@@ -53,8 +53,9 @@ artifacts, and saves the vector collection to `artifacts\chroma`. The processed
 catalog is written to `data\processed\catalog.csv`. The build can take a few
 minutes.
 
-If you do not need ChromaDB, omit `--with-chroma`; the TF-IDF artifacts required
-by the app are still built:
+The app requires the saved ChromaDB collection. If you omit `--with-chroma`,
+only the catalog and TF-IDF artifacts are built; CLI search remains available,
+but the app cannot start until its collection is created:
 
 ```powershell
 book-recommender build
@@ -68,9 +69,11 @@ From the `revised` directory:
 py src\book_recommender\app.py
 ```
 
-Open [http://127.0.0.1:7860](http://127.0.0.1:7860). The app uses the
-catalog and TF-IDF artifacts created in the previous step. Stop it with
-`Ctrl+C`.
+Open [http://127.0.0.1:7860](http://127.0.0.1:7860). The app queries the saved
+ChromaDB `books` collection using cosine similarity. At startup it rebuilds
+the deterministic SVD query encoder from the TF-IDF artifacts if
+`artifacts\chroma_svd.joblib` is missing, saves it, and validates it against
+the collection. Later launches load the saved encoder. Stop it with `Ctrl+C`.
 
 If port 7860 is occupied, choose another port:
 
@@ -119,7 +122,9 @@ py -m unittest discover -s tests -v
   command from step 2.
 - **`book-recommender` is not recognized:** activate `.venv` and reinstall
   with `py -m pip install -e ".[app,vector-db,evaluation]"`.
-- **ChromaDB import error:** install the `vector-db` extra; the app itself uses
-  the generated TF-IDF artifacts for recommendation retrieval.
+- **ChromaDB import error:** install the `app` extra, which includes ChromaDB.
+- **Missing or mismatched Chroma collection:** run
+  `book-recommender build --with-chroma` to create a collection matching the
+  current catalog and embedding pipeline.
 - **Port already in use:** set `BOOK_RECOMMENDER_PORT` to an available port or
   pass `--port` to `book-recommender serve`.
